@@ -24,7 +24,7 @@ Baseline failures confirmed by mvn verify 2026-11-25: only NotificationRepositor
 ## S0 Baseline
 review: [ ]
 
-- [ ] T-01 mechanical AFK Generated tests that should pass do: updateTest without Instant.now() (fails at the baseline, mvn verify 2026-11-25)
+- [/] T-01 mechanical AFK Generated tests that should pass do: updateTest without Instant.now() (fails at the baseline, mvn verify 2026-11-25)
       test data: data/jpa/Notification/1.json, data.sql (C-01, id 1)
       tests: NotificationRepositoryIntegrationTest#updateTest
 - [x] T-02 bounded HITL ArchitectureTest fails (run 2026-11-25): core.application uses the generated producer in asyncapi.provider and the Avro types in events.avro (EventsMapper), both outside the hexagon as zenwave-scripts.zw sets it. Decide: allow the dependency in the rule, or put an outbound port in core.outbound; record it as an ADR. Decided 2026-11-25 by the person: allow it in the rule (EventProducerSDK layer), docs/adr/0001-core-application-uses-generated-event-producers.md
@@ -59,7 +59,8 @@ review: [ ]
       tests: KafkaBindingsIntegrationTest
       blocked by: T-01
       note: any SCHEMA_REGISTRY_URL fallback in main config stays http://localhost:8081; test config uses 8581 (ADR 0004, T-24)
-- [/] T-24 mechanical AFK Test Docker host ports per docs/adr/0004-docker-host-ports-offset-by-http-port.md (X = 5, server.port 8105): docker-compose.yml host ports as ${POSTGRES_PORT:-5432}, ${KAFKA_PORT:-9092} (also in Kafka's advertised EXTERNAL_PUBLIC listener), ${KAFKA_PORT_2:-19092}, ${SCHEMA_REGISTRY_PORT:-8081}, ${ZOOKEEPER_PORT:-2181}; DockerComposeInitializer sets 5932/9592/19592/8581/2681 with withEnv, exposes schema-registry (Wait.forHttp("/subjects")), skips Testcontainers only when its own test ports listen, exports DATASOURCE_URL, KAFKA_BOOTSTRAP_SERVERS, SCHEMA_REGISTRY_URL with the test ports; application-test.yml uses the test ports (SCHEMA_REGISTRY_URL: http://localhost:8581 added); application-default.yml and container-internal ports unchanged. Reference: ../fulfillment-shipping-service-java commit 4bea2df (X = 4)
+- [x] T-24 mechanical AFK Test Docker host ports per docs/adr/0004-docker-host-ports-offset-by-http-port.md (X = 5, server.port 8105): docker-compose.yml host ports as ${POSTGRES_PORT:-5432}, ${KAFKA_PORT:-9092} (also in Kafka's advertised EXTERNAL_PUBLIC listener), ${KAFKA_PORT_2:-19092}, ${SCHEMA_REGISTRY_PORT:-8081}, ${ZOOKEEPER_PORT:-2181}; DockerComposeInitializer sets 5932/9592/19592/8581/2681 with withEnv, exposes schema-registry (Wait.forHttp("/subjects")), skips Testcontainers only when its own test ports listen, exports DATASOURCE_URL, KAFKA_BOOTSTRAP_SERVERS, SCHEMA_REGISTRY_URL with the test ports; application-test.yml uses the test ports (SCHEMA_REGISTRY_URL: http://localhost:8581 added); application-default.yml and container-internal ports unchanged. Reference: ../fulfillment-shipping-service-java commit 4bea2df (X = 4)
+      done: grok grok-4.7
       test data: none (infrastructure)
       tests: NotificationRepositoryIntegrationTest (Failsafe, runs on the test ports; updateTest still fails until T-01)
 
