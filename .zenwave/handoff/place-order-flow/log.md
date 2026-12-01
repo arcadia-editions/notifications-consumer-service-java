@@ -1,0 +1,10 @@
+2026-11-30T23:05:23Z start flow; routing grok+sonnet only (person); ADR 0004 -> T-24 added S0; S0 base 02967f0; T-24 -> grok grok-4.7
+2026-11-30T23:48:08Z T-24 merged (grok grok-4.7, verified: stack on 5932/9592/8581/2681, only updateTest fails = T-01; choice: schema-registry wait 3 min, accepted, stack took ~3.5 min)
+2026-11-30T23:48:31Z T-01 -> grok grok-4.7
+2026-12-01T00:22:58Z T-01 merged (grok grok-4.7, verified 5/5 green; fixed timestamp truncated to micros, accepted). Grok left compose project t-01 up on test ports (reused by later runs). T-03 -> grok grok-4.7
+2026-12-01T07:10:42Z T-03 merged (grok grok-4.7, verified focused green; choices accepted: Clock per profile !test/test, package-private clock() accessor). T-08 -> grok grok-4.7
+2026-12-01T07:24:03Z T-08 merged (grok grok-4.7, verified green; twin returns first on duplicates, accepted: A-02 one row per key). T-09 -> claude-sonnet
+2026-12-01T07:28:42Z T-09 merged (claude-sonnet, verified 13 green; default-profile startup needs T-22 -> pulled forward; stub uses ArrayList, not thread-safe: note for Kafka flow tests). T-22 -> grok grok-4.7
+2026-12-01T07:40:53Z T-22 merged (grok grok-4.7, verified green; infrastructure.notifications, @Profile(!test)). T-10 -> grok grok-4.7
+2026-12-01T12:03:43Z T-10 merged (grok grok-4.7, run cut by session end but report on disk; verified green). S0 complete at abe9808; review next
+2026-12-01T12:04:31Z S0 review -> claude-sonnet at abe9808 (base 50e60a1; implementers grok+sonnet, no independent reviewer available). S1 base abe9808. T-11 -> claude-sonnet
