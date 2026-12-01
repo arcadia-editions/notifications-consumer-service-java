@@ -67,3 +67,8 @@ src/test/resources/data/*
 
 The orchestrator and the workers use the ones in `docs/zenwave-sdd-overlay.md`. Only set here what is specific to
 unattended work: nothing by default.
+
+## Handoff ledger
+
+The person asked (2026-12-01): with every board commit, copy `.zenwave/handoff/<flow>/log.md` and `prompts/` into
+`integration` and commit them on `afk/<flow>`. `logs/` and `reports/` stay ignored.

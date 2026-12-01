@@ -8,3 +8,4 @@
 2026-12-01T07:40:53Z T-22 merged (grok grok-4.7, verified green; infrastructure.notifications, @Profile(!test)). T-10 -> grok grok-4.7
 2026-12-01T12:03:43Z T-10 merged (grok grok-4.7, run cut by session end but report on disk; verified green). S0 complete at abe9808; review next
 2026-12-01T12:04:31Z S0 review -> claude-sonnet at abe9808 (base 50e60a1; implementers grok+sonnet, no independent reviewer available). S1 base abe9808. T-11 -> claude-sonnet
+2026-12-01T12:09:21Z person: ledger + prompts committed on afk with every board commit (routing.md). S0 review and T-11 running (claude-sonnet)
