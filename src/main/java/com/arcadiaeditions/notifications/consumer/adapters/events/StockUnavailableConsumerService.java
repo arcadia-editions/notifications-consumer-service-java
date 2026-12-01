@@ -7,12 +7,14 @@ import org.springframework.stereotype.Component;
 
 /**
  * Inbound adapter: stock-unavailable-event-v1 -> NotificationsConsumerService.sendStockUnavailableNotification.
- * Stub so the Spring context boots; the generator does not emit adapters for AsyncAPIGenerator interfaces.
+ * The generator does not emit adapters for AsyncAPIGenerator interfaces.
  */
 @Component
 public class StockUnavailableConsumerService implements IStockUnavailableEventV1ConsumerService {
 
     private final NotificationsConsumerService notificationsConsumerService;
+
+    private final StockUnavailableConsumerMapper mapper = StockUnavailableConsumerMapper.INSTANCE;
 
     public StockUnavailableConsumerService(NotificationsConsumerService notificationsConsumerService) {
         this.notificationsConsumerService = notificationsConsumerService;
@@ -20,8 +22,7 @@ public class StockUnavailableConsumerService implements IStockUnavailableEventV1
 
     @Override
     public void onStockUnavailableEventV1(StockUnavailable payload, StockUnavailableHeaders headers) {
-        // TODO CUSTOM_REQUIRED: map payload to SendStockUnavailableNotificationInput and call
-        // notificationsConsumerService.sendStockUnavailableNotification
-        throw new UnsupportedOperationException("Not implemented");
+        notificationsConsumerService.sendStockUnavailableNotification(
+                mapper.asSendStockUnavailableNotificationInput(payload));
     }
 }
