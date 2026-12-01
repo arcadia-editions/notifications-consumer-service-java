@@ -110,12 +110,13 @@ review: [ ]
       test data: data.sql (C-14 first delivery, C-13 redelivery, C-30 two SKUs)
       tests: NotificationsConsumerServiceTest#sendStockUnavailableNotificationTest
       blocked by: T-11
-- [/] T-15 mechanical AFK StockUnavailableConsumerService: map StockUnavailable orderId, customerId, customerEmail and unavailableItems (sku, requestedQuantity, availableQuantity) to SendStockUnavailableNotificationInput and call sendStockUnavailableNotification
+- [x] T-15 mechanical AFK StockUnavailableConsumerService: map StockUnavailable orderId, customerId, customerEmail and unavailableItems (sku, requestedQuantity, availableQuantity) to SendStockUnavailableNotificationInput and call sendStockUnavailableNotification
+      done: claude-sonnet sonnet (grok busy)
       model: ../notifications-consumer-api/domain-model.zdl:97-106, ../notifications-consumer-api/domain-model.zdl:122, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:228
       test data: data.sql (C-14, C-30)
       tests: StockUnavailableConsumerServiceTest
       blocked by: T-14
-- [ ] T-16 bounded AFK Flow test stockGone (notifications side): a StockUnavailable message for C-14 publishes StockUnavailableNotificationSent with [SKU-005]; the same message for C-13 publishes nothing
+- [/] T-16 bounded AFK Flow test stockGone (notifications side): a StockUnavailable message for C-14 publishes StockUnavailableNotificationSent with [SKU-005]; the same message for C-13 publishes nothing
       model: ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:228-234, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:340-345
       test data: data.sql (C-13, C-14, C-30)
       tests: PlaceOrderFlowStockGoneIntegrationTest
