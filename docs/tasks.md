@@ -116,7 +116,8 @@ review: [ ]
       test data: data.sql (C-14, C-30)
       tests: StockUnavailableConsumerServiceTest
       blocked by: T-14
-- [/] T-16 bounded AFK Flow test stockGone (notifications side): a StockUnavailable message for C-14 publishes StockUnavailableNotificationSent with [SKU-005]; the same message for C-13 publishes nothing
+- [x] T-16 bounded AFK Flow test stockGone (notifications side): a StockUnavailable message for C-14 publishes StockUnavailableNotificationSent with [SKU-005]; the same message for C-13 publishes nothing
+      done: claude-sonnet sonnet
       model: ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:228-234, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:340-345
       test data: data.sql (C-13, C-14, C-30)
       tests: PlaceOrderFlowStockGoneIntegrationTest
@@ -128,7 +129,7 @@ path: ... > StockReleased > cancelOrder > OrderCancelled > sendOrderCancelledNot
       PAYMENT_RETRY_EXHAUSTED, PAYMENT_VOIDED, PAYMENT_VOID_FAILED)
 review: [ ]
 
-- [ ] T-17 bounded AFK sendOrderCancelledNotification sent: as T-11 with type ORDER_CANCELLED; the body states the reason, and for PAYMENT_VOID_FAILED says the hold may still show; emit only OrderCancelledNotificationSent with reason = input.reason (EventsMapper leaves reason unmapped today)
+- [/] T-17 bounded AFK sendOrderCancelledNotification sent: as T-11 with type ORDER_CANCELLED; the body states the reason, and for PAYMENT_VOID_FAILED says the hold may still show; emit only OrderCancelledNotificationSent with reason = input.reason (EventsMapper leaves reason unmapped today)
       model: ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:322-334, ../notifications-consumer-api/domain-model.zdl:108-113, ../notifications-consumer-api/domain-model.zdl:126-128, ../notifications-consumer-api/domain-model.zdl:152-161
       test data: data.sql (C-03 first delivery, also with each other reason; C-06 redelivery; C-33 void refused first delivery, C-10 its expected text)
       tests: NotificationsConsumerServiceTest#sendOrderCancelledNotificationTest
