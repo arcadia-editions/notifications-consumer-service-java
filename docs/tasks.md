@@ -30,7 +30,8 @@ review: [ ]
       tests: NotificationRepositoryIntegrationTest#updateTest
 - [x] T-02 bounded HITL ArchitectureTest fails (run 2026-11-25): core.application uses the generated producer in asyncapi.provider and the Avro types in events.avro (EventsMapper), both outside the hexagon as zenwave-scripts.zw sets it. Decide: allow the dependency in the rule, or put an outbound port in core.outbound; record it as an ADR. Decided 2026-11-25 by the person: allow it in the rule (EventProducerSDK layer), docs/adr/0001-core-application-uses-generated-event-producers.md
       tests: ArchitectureTest
-- [/] T-03 mechanical AFK Inject a java.time.Clock (system clock in main, fixed 2026-10-14T10:00:00Z in tests) for createdAt, sentAt, failedAt
+- [x] T-03 mechanical AFK Inject a java.time.Clock (system clock in main, fixed 2026-10-14T10:00:00Z in tests) for createdAt, sentAt, failedAt
+      done: grok grok-4.7
       test data: data.sql header (fixed test "now" 2026-10-14T10:00:00Z)
       tests: NotificationsConsumerServiceTest
       blocked by: T-01
@@ -44,7 +45,7 @@ review: [ ]
 - [x] T-07 bounded HITL Decide the subject and body of each notification type and the failureReason codes; the models give only the PAYMENT_VOID_FAILED rule (the message must say the hold may still show). Fixtures assume A-05, A-07. Decided 2026-11-26 for the demo: the fixture texts (A-05) and the single code mailbox_unavailable, table in docs/adr/0002-notification-rules-and-stand-in-sender.md
       model: ../notifications-consumer-api/domain-model.zdl:64-70, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:322-327
       test data: data.sql (C-01, C-10, C-13, C-08)
-- [ ] T-08 mechanical AFK NotificationRepository finder for the correlation key of T-05 (JPA and in-memory twin)
+- [/] T-08 mechanical AFK NotificationRepository finder for the correlation key of T-05 (JPA and in-memory twin)
       model: ../notifications-consumer-api/domain-model.zdl:56-71
       test data: data.sql (C-01, C-13)
       tests: NotificationRepositoryIntegrationTest
