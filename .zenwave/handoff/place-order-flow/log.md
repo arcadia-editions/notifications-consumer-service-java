@@ -28,3 +28,4 @@
 2026-12-01T15:27:33Z T-25 merged (claude-sonnet; orchestrator verified integration set alone on stack: 16/16 green). T-26 reduced to the stale comment. Next, one at a time: T-20 (running, unit), then T-26, T-19, T-21; then review-S1 round 2, S3, S4, S5.
 2026-12-01T15:31:08Z T-20 back to claude-sonnet (fix1: stub state leaks across tests; reset it in reloadTestData). Main code accepted.
 2026-12-01T15:37:42Z T-20 merged (claude-sonnet, fix1 verified green). T-26 -> grok grok-4.7 (comments only, no integration run)
+2026-12-01T15:44:30Z T-26 merged (grok, comments only, test-compile ok). S1 fixes done; review-S1 round 2 -> grok at 8bd6642 (holds the stack). T-19 waits for the stack.
