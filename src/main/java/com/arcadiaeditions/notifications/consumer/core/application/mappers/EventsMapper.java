@@ -3,6 +3,7 @@ package com.arcadiaeditions.notifications.consumer.core.application.mappers;
 import com.arcadiaeditions.notifications.consumer.core.domain.*;
 import com.arcadiaeditions.notifications.consumer.core.inbound.dtos.*;
 import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 import org.mapstruct.factory.Mappers;
 
 @Mapper(uses = {BaseMapper.class})
@@ -25,6 +26,8 @@ public interface EventsMapper {
     com.arcadiaeditions.notifications.consumer.events.avro.OrderConfirmationSent asOrderConfirmationSent(
             Notification notification);
 
+    /** The reason is not on the Notification: it comes from the command input. */
+    @Mapping(target = "reason", source = "reason")
     com.arcadiaeditions.notifications.consumer.events.avro.OrderCancelledNotificationSent
-            asOrderCancelledNotificationSent(Notification notification);
+            asOrderCancelledNotificationSent(Notification notification, String reason);
 }
