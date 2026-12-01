@@ -80,12 +80,13 @@ review: [ ]
       test data: data.sql (C-12 first delivery, C-01 redelivery)
       tests: NotificationsConsumerServiceTest#sendOrderConfirmationTest
       blocked by: T-01, T-03, T-04, T-05, T-06, T-07, T-08, T-09
-- [/] T-12 mechanical AFK PaymentCapturedConsumerService: map PaymentCaptured orderId, customerId, customerEmail to SendOrderConfirmationInput and call sendOrderConfirmation (replaces the UnsupportedOperationException stub)
+- [x] T-12 mechanical AFK PaymentCapturedConsumerService: map PaymentCaptured orderId, customerId, customerEmail to SendOrderConfirmationInput and call sendOrderConfirmation (replaces the UnsupportedOperationException stub)
+      done: grok grok-4.7
       model: ../notifications-consumer-api/domain-model.zdl:91-95, ../notifications-consumer-api/domain-model.zdl:118, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:207
       test data: data.sql (C-12)
       tests: PaymentCapturedConsumerServiceTest
       blocked by: T-11
-- [ ] T-13 bounded AFK Flow test completed (notifications side): a PaymentCaptured message for C-12 publishes OrderConfirmationSent on notifications-consumer.order-confirmation-sent.event.avro.v1; the same message for C-01 publishes nothing
+- [/] T-13 bounded AFK Flow test completed (notifications side): a PaymentCaptured message for C-12 publishes OrderConfirmationSent on notifications-consumer.order-confirmation-sent.event.avro.v1; the same message for C-01 publishes nothing
       model: ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:207-213, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:340-345
       test data: data.sql (C-01, C-12)
       tests: PlaceOrderFlowCompletedIntegrationTest

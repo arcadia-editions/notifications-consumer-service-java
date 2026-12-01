@@ -12,3 +12,4 @@
 2026-12-01T12:12:45Z S0 review PASS (claude-sonnet, full suite 26/0 fail, baseline untouched). SHOULD FIX clock() accessor -> check at T-11 merge (drop once tests assert TestClock.NOW). NOTE no unique (order_id,type): asked person. Overlay full-suite duration to update at exit.
 2026-12-01T12:19:08Z T-11 back to claude-sonnet (fix1: C-12 recipient customer012@example.com per A-04; drop clock() accessor per review S0). RED verified by orchestrator (3 errors on stub).
 2026-12-01T12:27:29Z T-11 merged (claude-sonnet, fix1 verified green). T-12 -> grok grok-4.7
+2026-12-01T13:02:26Z T-12 merged (grok grok-4.7, verified green). T-13 -> claude-sonnet
