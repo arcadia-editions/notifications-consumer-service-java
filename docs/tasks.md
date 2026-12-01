@@ -99,7 +99,7 @@ review: [ ] (round 1 FIX: .zenwave/handoff/place-order-flow/reports/review-S1.md
       tests: TransactionalOutboxIntegrationTest
       blocked by: T-10, T-11
 
-- [ ] T-25 bounded AFK Integration tests share one PostgreSQL across Spring test contexts: a new context (ddl-auto create, data.sql) wipes rows a cached context relies on, and in the full suite PlaceOrderFlowCompletedIntegrationTest#paymentCapturedForC01RedeliveryPublishesNothing found no C-01 row and published OrderConfirmationSent. Make the flow and outbox tests independent of context order (find the root cause first: schema re-creation, data.sql reload, listener timing), so the full Failsafe run is green; apply the same to PlaceOrderFlowStockGoneIntegrationTest (C-13 redelivery). Production code unchanged unless the cause is there
+- [/] T-25 bounded AFK Integration tests share one PostgreSQL across Spring test contexts: a new context (ddl-auto create, data.sql) wipes rows a cached context relies on, and in the full suite PlaceOrderFlowCompletedIntegrationTest#paymentCapturedForC01RedeliveryPublishesNothing found no C-01 row and published OrderConfirmationSent. Make the flow and outbox tests independent of context order (find the root cause first: schema re-creation, data.sql reload, listener timing), so the full Failsafe run is green; apply the same to PlaceOrderFlowStockGoneIntegrationTest (C-13 redelivery). Production code unchanged unless the cause is there
       fixes: .zenwave/handoff/place-order-flow/reports/review-S1.md (FIX FIRST T-13)
       model: ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:67-68, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:207-213
       test data: data.sql (C-01, C-12, C-13, C-14)
@@ -147,7 +147,8 @@ review: [ ]
       test data: data.sql (C-03 first delivery, also with each other reason; C-06 redelivery; C-33 void refused first delivery, C-10 its expected text)
       tests: NotificationsConsumerServiceTest#sendOrderCancelledNotificationTest
       blocked by: T-11
-- [/] T-18 mechanical AFK OrderCancelledConsumerService: map OrderCancelled orderId, customerId, customerEmail, reason to SendOrderCancelledNotificationInput and call sendOrderCancelledNotification
+- [x] T-18 mechanical AFK OrderCancelledConsumerService: map OrderCancelled orderId, customerId, customerEmail, reason to SendOrderCancelledNotificationInput and call sendOrderCancelledNotification
+      done: claude-sonnet sonnet (grok busy)
       model: ../notifications-consumer-api/domain-model.zdl:108-113, ../notifications-consumer-api/domain-model.zdl:126, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:328
       test data: data.sql (C-03)
       tests: OrderCancelledConsumerServiceTest
