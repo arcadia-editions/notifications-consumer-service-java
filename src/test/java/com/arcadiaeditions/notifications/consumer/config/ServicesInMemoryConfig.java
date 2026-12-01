@@ -19,12 +19,15 @@ public class ServicesInMemoryConfig extends RepositoriesInMemoryConfig {
 
     protected final EventsProducerInMemoryContext eventsProducerInMemoryContext = new EventsProducerInMemoryContext();
 
+    protected final NotificationDeliveryStub notificationDeliveryStub = new NotificationDeliveryStub();
+
     protected final Clock clock = TestClock.FIXED;
 
     protected final NotificationsConsumerServiceImpl notificationsConsumerService =
             new NotificationsConsumerServiceImpl(
                     notificationRepository(),
                     eventsProducerInMemoryContext.notificationsConsumerEventsProducer(),
+                    notificationDeliveryStub,
                     clock);
 
     @Bean
@@ -42,6 +45,10 @@ public class ServicesInMemoryConfig extends RepositoriesInMemoryConfig {
                 : testDataLoader.loadCollectionTestDataAsObjects(Notification.class);
         notificationRepository().deleteAll();
         notificationRepository().saveAll(notifications);
+    }
+
+    public NotificationDeliveryStub getNotificationDeliveryStub() {
+        return notificationDeliveryStub;
     }
 
     public EventsProducerInMemoryContext getEventsProducerInMemoryContext() {
