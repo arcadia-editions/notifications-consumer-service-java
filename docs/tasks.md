@@ -57,7 +57,7 @@ review: [ ]
       test data: stub-driven (no row): the stub decides SENT or FAILED
       tests: NotificationDeliveryStubTest
       blocked by: T-01
-- [ ] T-10 mechanical AFK Spring Cloud Stream bindings in application.yml for the consumed payment-captured-event-v1, stock-unavailable-event-v1, order-cancelled-event-v1 and the produced order-confirmation-sent, stock-unavailable-notification-sent, order-cancelled-notification-sent, notification-delivery-failed channels, replacing the archetype's on-customer-event
+- [/] T-10 mechanical AFK Spring Cloud Stream bindings in application.yml for the consumed payment-captured-event-v1, stock-unavailable-event-v1, order-cancelled-event-v1 and the produced order-confirmation-sent, stock-unavailable-notification-sent, order-cancelled-notification-sent, notification-delivery-failed channels, replacing the archetype's on-customer-event
       model: ../notifications-consumer-api/domain-model.zdl:118, ../notifications-consumer-api/domain-model.zdl:122, ../notifications-consumer-api/domain-model.zdl:126, ../notifications-consumer-api/domain-model.zdl:131, ../notifications-consumer-api/domain-model.zdl:141, ../notifications-consumer-api/domain-model.zdl:152, ../notifications-consumer-api/domain-model.zdl:164
       test data: data.sql (C-12 for a consumed event)
       tests: KafkaBindingsIntegrationTest
@@ -156,7 +156,8 @@ review: [ ]
 ## S5 delivery provider (outside the flow tests)
 review: [ ]
 
-- [/] T-22 mechanical AFK Stand-in e-mail adapter behind the T-09 port (decided 2026-11-26 for the demo, no real provider, docs/adr/0002-notification-rules-and-stand-in-sender.md): logs the message and answers sent; a recipient ending in @fail.invalid answers failed with mailbox_unavailable; the flow tests keep the stub
+- [x] T-22 mechanical AFK Stand-in e-mail adapter behind the T-09 port (decided 2026-11-26 for the demo, no real provider, docs/adr/0002-notification-rules-and-stand-in-sender.md): logs the message and answers sent; a recipient ending in @fail.invalid answers failed with mailbox_unavailable; the flow tests keep the stub
+      done: grok grok-4.7
       model: ../notifications-consumer-api/domain-model.zdl:62, ../notifications-consumer-api/domain-model.zdl:79-83
       test data: data.sql (C-34 recipient customer034@fail.invalid fails, C-12 recipient customer012@example.com sent; A-11)
       tests: StandInNotificationSenderTest
