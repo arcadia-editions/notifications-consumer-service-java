@@ -45,12 +45,13 @@ review: [ ]
 - [x] T-07 bounded HITL Decide the subject and body of each notification type and the failureReason codes; the models give only the PAYMENT_VOID_FAILED rule (the message must say the hold may still show). Fixtures assume A-05, A-07. Decided 2026-11-26 for the demo: the fixture texts (A-05) and the single code mailbox_unavailable, table in docs/adr/0002-notification-rules-and-stand-in-sender.md
       model: ../notifications-consumer-api/domain-model.zdl:64-70, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:322-327
       test data: data.sql (C-01, C-10, C-13, C-08)
-- [/] T-08 mechanical AFK NotificationRepository finder for the correlation key of T-05 (JPA and in-memory twin)
+- [x] T-08 mechanical AFK NotificationRepository finder for the correlation key of T-05 (JPA and in-memory twin)
+      done: grok grok-4.7
       model: ../notifications-consumer-api/domain-model.zdl:56-71
       test data: data.sql (C-01, C-13)
       tests: NotificationRepositoryIntegrationTest
       blocked by: T-01, T-05
-- [ ] T-09 advanced AFK Outbound port for delivering a notification (core.outbound) answering sent or failed with a reason, and a deterministic in-memory stub for tests (sent by default, failed when a test says so); the real provider is T-22
+- [/] T-09 advanced AFK Outbound port for delivering a notification (core.outbound) answering sent or failed with a reason, and a deterministic in-memory stub for tests (sent by default, failed when a test says so); the real provider is T-22
       model: ../notifications-consumer-api/domain-model.zdl:116-129, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:207-213
       test data: stub-driven (no row): the stub decides SENT or FAILED
       tests: NotificationDeliveryStubTest
