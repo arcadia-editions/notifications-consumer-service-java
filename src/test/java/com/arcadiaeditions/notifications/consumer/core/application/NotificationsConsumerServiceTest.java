@@ -13,6 +13,7 @@ import com.arcadiaeditions.notifications.consumer.core.inbound.*;
 import com.arcadiaeditions.notifications.consumer.core.inbound.dtos.*;
 import com.arcadiaeditions.notifications.consumer.core.outbound.jpa.*;
 import com.arcadiaeditions.notifications.consumer.events.avro.OrderConfirmationSent;
+import com.arcadiaeditions.notifications.consumer.events.avro.StockUnavailableNotificationSent;
 import com.arcadiaeditions.notifications.consumer.infrastructure.jpa.inmemory.*;
 import java.time.*;
 import java.util.UUID;
@@ -133,8 +134,98 @@ class NotificationsConsumerServiceTest {
                 0, producer.getOnNotificationDeliveryFailedCapturedMessages().size());
     }
 
+    private static SendStockUnavailableNotificationInput stockInput(String n, String... skus) {
+        var items = new java.util.ArrayList<StockUnavailableItemInput>();
+        for (var sku : skus) {
+            items.add(new StockUnavailableItemInput().setSku(sku));
+        }
+        return new SendStockUnavailableNotificationInput()
+                .setOrderId("ORD-" + n)
+                .setCustomerId("CUST-" + n)
+                .setCustomerEmail("customer" + n + "@example.com")
+                .setUnavailableItems(items);
+    }
+
+    /** C-14 first delivery: ORD-014 has no Notification. */
     @Test
-    void sendStockUnavailableNotificationTest() { // TODO: implement this test
+    void sendStockUnavailableNotificationTest() {
+        var result = notificationsConsumerService.sendStockUnavailableNotification(stockInput("014", "SKU-005"));
+
+        var now = Instant.parse("2026-10-14T10:00:00Z");
+        assertEquals(NotificationType.STOCK_UNAVAILABLE, result.getType());
+        assertEquals(NotificationChannel.EMAIL, result.getChannel());
+        assertEquals(NotificationStatus.SENT, result.getStatus());
+        assertEquals("ORD-014", result.getOrderId());
+        assertEquals("CUST-014", result.getCustomerId());
+        assertEquals("customer014@example.com", result.getRecipient());
+        assertEquals(java.util.List.of("SKU-005"), result.getSkus());
+        assertEquals("Items unavailable for order ORD-014", result.getSubject());
+        assertEquals("Your order ORD-014 could not be placed: SKU-005 is no longer available.", result.getBody());
+        assertEquals(now, result.getCreatedAt());
+        assertEquals(now, result.getSentAt());
+        assertNull(result.getFailedAt());
+        assertNull(result.getFailureReason());
+        assertEquals(7, UUID.fromString(result.getNotificationId()).version());
+
+        var saved = notificationRepository
+                .findByOrderIdAndType("ORD-014", NotificationType.STOCK_UNAVAILABLE)
+                .orElseThrow();
+        assertEquals(result.getNotificationId(), saved.getNotificationId());
+
+        var requests = context.getNotificationDeliveryStub().requests();
+        assertEquals(1, requests.size());
+        assertEquals("customer014@example.com", requests.get(0).recipient());
+
+        var producer = context.getEventsProducerInMemoryContext().notificationsConsumerEventsProducer();
+        assertEquals(
+                1,
+                producer.getOnStockUnavailableNotificationSentCapturedMessages().size());
+        assertEquals(
+                0, producer.getOnNotificationDeliveryFailedCapturedMessages().size());
+        var event = (StockUnavailableNotificationSent) producer.getOnStockUnavailableNotificationSentCapturedMessages()
+                .get(0)
+                .getPayload();
+        assertEquals(result.getNotificationId(), event.getNotificationId());
+        assertEquals("ORD-014", event.getOrderId());
+        assertEquals(
+                java.util.List.of("SKU-005"),
+                event.getSkus().stream().map(Object::toString).toList());
+    }
+
+    /** C-30: two SKUs, joined in the body with "are". */
+    @Test
+    void sendStockUnavailableNotificationWithTwoSkus() {
+        var result =
+                notificationsConsumerService.sendStockUnavailableNotification(stockInput("099", "SKU-004", "SKU-005"));
+
+        assertEquals(java.util.List.of("SKU-004", "SKU-005"), result.getSkus());
+        assertEquals(
+                "Your order ORD-099 could not be placed: SKU-004, SKU-005 are no longer available.", result.getBody());
+        var producer = context.getEventsProducerInMemoryContext().notificationsConsumerEventsProducer();
+        var event = (StockUnavailableNotificationSent) producer.getOnStockUnavailableNotificationSentCapturedMessages()
+                .get(0)
+                .getPayload();
+        assertEquals(2, event.getSkus().size());
+    }
+
+    /** C-13 redelivery: already SENT, returned as is, no delivery, no event. */
+    @Test
+    void sendStockUnavailableNotificationRedeliveryIsNoOp() {
+        var before = notificationRepository
+                .findByOrderIdAndType("ORD-013", NotificationType.STOCK_UNAVAILABLE)
+                .orElseThrow();
+
+        var result = notificationsConsumerService.sendStockUnavailableNotification(stockInput("013", "SKU-004"));
+
+        assertEquals(before.getNotificationId(), result.getNotificationId());
+        assertEquals(NotificationStatus.SENT, result.getStatus());
+        assertEquals(0, context.getNotificationDeliveryStub().requests().size());
+        var producer = context.getEventsProducerInMemoryContext().notificationsConsumerEventsProducer();
+        assertEquals(
+                0,
+                producer.getOnStockUnavailableNotificationSentCapturedMessages().size());
+        assertEquals(
+                0, producer.getOnNotificationDeliveryFailedCapturedMessages().size());
     }
 
     @Test

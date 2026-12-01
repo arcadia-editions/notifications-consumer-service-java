@@ -109,17 +109,49 @@ public class NotificationsConsumerServiceImpl implements NotificationsConsumerSe
 
         log.debug("Request sendStockUnavailableNotification: {}", input);
 
-        var notification = notificationsConsumerServiceMapper.update(new Notification(), input);
-        // TODO: implement this method
+        // redelivery (ADR 0002): one Notification per orderId + type, already SENT or FAILED -> no-op
+        var existing =
+                notificationRepository.findByOrderIdAndType(input.getOrderId(), NotificationType.STOCK_UNAVAILABLE);
+        if (existing.isPresent()) {
+            return existing.get();
+        }
+
+        var skus = input.getUnavailableItems().stream()
+                .map(StockUnavailableItemInput::getSku)
+                .toList();
+        var createdAt = Instant.now(clock);
+        var notification = new Notification()
+                .setNotificationId(newNotificationId(createdAt))
+                .setCustomerId(input.getCustomerId())
+                .setOrderId(input.getOrderId())
+                .setSkus(new ArrayList<>(skus))
+                .setType(NotificationType.STOCK_UNAVAILABLE)
+                .setChannel(NotificationChannel.EMAIL)
+                .setRecipient(input.getCustomerEmail())
+                .setSubject("Items unavailable for order " + input.getOrderId())
+                .setBody("Your order " + input.getOrderId() + " could not be placed: " + String.join(", ", skus)
+                        + (skus.size() == 1 ? " is" : " are") + " no longer available.")
+                .setStatus(NotificationStatus.PENDING)
+                .setCreatedAt(createdAt);
+
+        var result = notificationDelivery.deliver(new NotificationDelivery.DeliveryRequest(
+                notification.getChannel(),
+                notification.getRecipient(),
+                notification.getSubject(),
+                notification.getBody()));
+        if (!result.sent()) {
+            // failed branch: T-20
+            throw new UnsupportedOperationException("sendStockUnavailableNotification failed branch: see T-20");
+        }
+        notification.setStatus(NotificationStatus.SENT).setSentAt(Instant.now(clock));
+
+        notification = notificationRepository.save(notification);
+
         // emit events
         var stockUnavailableNotificationSent = eventsMapper.asStockUnavailableNotificationSent(notification);
         eventsProducer.onStockUnavailableNotificationSent(
                 stockUnavailableNotificationSent,
                 new NotificationsConsumerEventsProducer.StockUnavailableNotificationSentHeaders());
-        var notificationDeliveryFailed = eventsMapper.asNotificationDeliveryFailed(notification);
-        eventsProducer.onNotificationDeliveryFailed(
-                notificationDeliveryFailed,
-                new NotificationsConsumerEventsProducer.NotificationDeliveryFailedHeaders());
         return notification;
     }
 
