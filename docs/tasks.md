@@ -57,7 +57,8 @@ review: [ ]
       test data: stub-driven (no row): the stub decides SENT or FAILED
       tests: NotificationDeliveryStubTest
       blocked by: T-01
-- [/] T-10 mechanical AFK Spring Cloud Stream bindings in application.yml for the consumed payment-captured-event-v1, stock-unavailable-event-v1, order-cancelled-event-v1 and the produced order-confirmation-sent, stock-unavailable-notification-sent, order-cancelled-notification-sent, notification-delivery-failed channels, replacing the archetype's on-customer-event
+- [x] T-10 mechanical AFK Spring Cloud Stream bindings in application.yml for the consumed payment-captured-event-v1, stock-unavailable-event-v1, order-cancelled-event-v1 and the produced order-confirmation-sent, stock-unavailable-notification-sent, order-cancelled-notification-sent, notification-delivery-failed channels, replacing the archetype's on-customer-event
+      done: grok grok-4.7
       model: ../notifications-consumer-api/domain-model.zdl:118, ../notifications-consumer-api/domain-model.zdl:122, ../notifications-consumer-api/domain-model.zdl:126, ../notifications-consumer-api/domain-model.zdl:131, ../notifications-consumer-api/domain-model.zdl:141, ../notifications-consumer-api/domain-model.zdl:152, ../notifications-consumer-api/domain-model.zdl:164
       test data: data.sql (C-12 for a consumed event)
       tests: KafkaBindingsIntegrationTest
