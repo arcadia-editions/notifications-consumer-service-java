@@ -52,7 +52,7 @@ grok --cwd <clone> --model <model> --reasoning-effort <effort> --always-approve 
 - Integration runs on the test stack at once: 1. Any job that runs `mvn verify` / `*IntegrationTest` (a flow-test
   task, a review's full suite, the orchestrator's rerun) waits for the previous one: they share one PostgreSQL (each
   Spring context recreates the schema) and the Kafka group `notifications_consumer` (review-S1 failure, T-25).
-  Unit-test tasks may run alongside.
+  Unit-test tasks may run alongside. Confirmed by the person 2026-12-01 (not one stack per run).
 - Test Docker stack (ADR 0004): host ports 5932, 9592, 8581, 2681. Wait for those, never the defaults; never stop or
   remove containers this service did not start.
 - Two tasks run together only when they touch different bounded contexts (see the `model:` files of each).

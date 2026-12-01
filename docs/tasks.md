@@ -18,6 +18,8 @@ service-all 0.2.0 (consumed Avro); ZFL at arcadia-editions-architecture tag base
 No REST operations (openapi.yml 0.2.0 paths: {}): no controller, no API tests. No open proposals.
 Transactional outbox (ADR 0003) in place since 2026-11-26: events reach Kafka after commit; always pass the XHeaders object
 to the generated producer (ADR 0003). Gate review notes: docs/gate/place-order-flow-*.md.
+Decided 2026-12-01 by the person: no unique key on notification (order_id, type) for the demo; the risk of two concurrent
+first deliveries (review S0/S1 NOTE) is accepted. Integration test runs: one at a time on the test stack (routing.md).
 Baseline failures confirmed by mvn verify 2026-11-25: only NotificationRepositoryIntegrationTest#updateTest (T-01).
 -->
 
