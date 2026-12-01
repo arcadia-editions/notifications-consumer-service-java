@@ -144,7 +144,7 @@ review: [x] grok grok-4.7 PASS 2026-12-01 (.zenwave/handoff/place-order-flow/rep
 path: ... > StockReleased > cancelOrder > OrderCancelled > sendOrderCancelledNotification[sent]
       > OrderCancelledNotificationSent > end orderCancelled (reasons RESERVATION_EXPIRED, PAYMENT_DECLINED,
       PAYMENT_RETRY_EXHAUSTED, PAYMENT_VOIDED, PAYMENT_VOID_FAILED)
-review: [ ]
+review: [x] grok grok-4.7 PASS 2026-12-01 (.zenwave/handoff/place-order-flow/reports/review-S3S4.md; full suite 53/53, one run for S3 and S4)
 
 - [x] T-17 bounded AFK sendOrderCancelledNotification sent: as T-11 with type ORDER_CANCELLED; the body states the reason, and for PAYMENT_VOID_FAILED says the hold may still show; emit only OrderCancelledNotificationSent with reason = input.reason (EventsMapper leaves reason unmapped today)
       done: claude-sonnet sonnet
@@ -168,7 +168,7 @@ review: [ ]
 ## S4 notificationFailed
 path: ... > sendOrderConfirmation | sendStockUnavailableNotification | sendOrderCancelledNotification[failed]
       > NotificationDeliveryFailed > end notificationFailed
-review: [ ]
+review: [x] grok grok-4.7 PASS 2026-12-01 (.zenwave/handoff/place-order-flow/reports/review-S3S4.md; full suite 53/53)
 
 - [x] T-20 bounded AFK Failed branch of the three commands: the T-09 port answers failed, so FAILED + failedAt + failureReason, persist, emit only NotificationDeliveryFailed with type, skus, channel, recipient and reason = failureReason (EventsMapper leaves reason unmapped today); redelivery on FAILED is a no-op
       done: claude-sonnet sonnet (fix round 1: stub reset in reloadTestData)
