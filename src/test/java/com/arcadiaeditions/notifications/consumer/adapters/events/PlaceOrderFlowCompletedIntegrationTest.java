@@ -5,11 +5,12 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import com.arcadiaeditions.notifications.consumer.config.DockerComposeInitializer;
 import com.arcadiaeditions.notifications.consumer.config.NotificationDeliveryStub;
+import com.arcadiaeditions.notifications.consumer.core.domain.NotificationType;
+import com.arcadiaeditions.notifications.consumer.core.outbound.jpa.NotificationRepository;
 import com.arcadiaeditions.notifications.consumer.events.avro.OrderConfirmationSent;
 import com.arcadiaeditions.payments.processing.events.avro.PaymentCaptured;
 import java.time.Duration;
 import java.util.List;
-import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -22,7 +23,7 @@ import org.springframework.test.context.ActiveProfiles;
  * place-order-flow, notifications side, over Kafka (ZFL 207-213, 340-345). A PaymentCaptured message for C-12
  * (ORD-012, no row) publishes OrderConfirmationSent once, after commit (ADR 0003); the same kind of message for C-01
  * (ORD-001, SENT row) publishes nothing. Confluent wire format against the compose Schema Registry
- * (KafkaTestSupport). The test starts the payment-captured binding that application-test.yml leaves stopped.
+ * (KafkaTestSupport). Rows come from the test itself (NotificationSeed), not from data.sql. The test starts the payment-captured binding that application-test.yml leaves stopped.
  */
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.MOCK,
@@ -36,6 +37,9 @@ class PlaceOrderFlowCompletedIntegrationTest {
 
     @Autowired
     NotificationDeliveryStub delivery;
+
+    @Autowired
+    NotificationRepository notificationRepository;
 
     @Value("${spring.kafka.bootstrap-servers}")
     String bootstrapServers;
@@ -59,11 +63,13 @@ class PlaceOrderFlowCompletedIntegrationTest {
 
     @Test
     void paymentCapturedForC12PublishesOrderConfirmationSentOnce() {
-        kafka.publish(PAYMENT_CAPTURED_TOPIC, paymentCaptured("ORD-012", "CUST-012", "customer012@example.com"));
+        // C-12 shape (no row yet, CUST-012) on a fresh order id: independent of data.sql and of other contexts
+        String orderId = NotificationSeed.freshOrderId();
+        kafka.publish(PAYMENT_CAPTURED_TOPIC, paymentCaptured(orderId, "CUST-012", "customer012@example.com"));
 
-        awaitSent("ORD-012");
+        awaitSent(orderId);
         kafka.pollFor(Duration.ofSeconds(3));
-        var sent = sentFor("ORD-012");
+        var sent = sentFor(orderId);
         assertEquals(1, sent.size());
         var event = sent.getFirst();
         assertEquals("CUST-012", event.getCustomerId().toString());
@@ -76,15 +82,20 @@ class PlaceOrderFlowCompletedIntegrationTest {
 
     @Test
     void paymentCapturedForC01RedeliveryPublishesNothing() {
-        kafka.publish(PAYMENT_CAPTURED_TOPIC, paymentCaptured("ORD-001", "CUST-001", "customer@example.com"));
+        // C-01 shape (ORDER_CONFIRMATION SENT) seeded under a fresh order id, not read from data.sql
+        String orderId = NotificationSeed.freshOrderId();
+        String recipient = "c01-" + orderId + "@example.com";
+        NotificationSeed.sent(
+                notificationRepository, orderId, "CUST-001", recipient, NotificationType.ORDER_CONFIRMATION, List.of());
+        kafka.publish(PAYMENT_CAPTURED_TOPIC, paymentCaptured(orderId, "CUST-001", recipient));
         // a later message on the same topic proves the first was consumed
-        String markerOrderId = "ORD-IT-" + UUID.randomUUID();
+        String markerOrderId = NotificationSeed.freshOrderId();
         kafka.publish(PAYMENT_CAPTURED_TOPIC, paymentCaptured(markerOrderId, "CUST-IT", "marker@example.com"));
         awaitSent(markerOrderId);
         kafka.pollFor(Duration.ofSeconds(5));
 
-        assertEquals(0, sentFor("ORD-001").size(), "redelivery must publish nothing");
-        assertEquals(0, deliveriesTo("customer@example.com"));
+        assertEquals(0, sentFor(orderId).size(), "redelivery must publish nothing");
+        assertEquals(0, deliveriesTo(recipient));
     }
 
     private long deliveriesTo(String recipient) {

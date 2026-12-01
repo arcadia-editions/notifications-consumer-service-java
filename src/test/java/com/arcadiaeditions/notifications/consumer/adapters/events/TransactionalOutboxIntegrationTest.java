@@ -12,7 +12,6 @@ import com.arcadiaeditions.notifications.consumer.core.outbound.jpa.Notification
 import com.arcadiaeditions.notifications.consumer.events.avro.OrderConfirmationSent;
 import java.time.Duration;
 import java.util.List;
-import java.util.UUID;
 import org.awaitility.Awaitility;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -74,34 +73,33 @@ class TransactionalOutboxIntegrationTest {
 
     @Test
     void rollbackLeavesNoNotificationNoPublicationAndNothingOnKafka() {
-        // C-12 as is: no row. event_publication outlives runs (the Kafka flow test commits ORD-012 too): compare with
-        // before
-        int publicationsBefore = publicationsFor("ORD-012");
+        // C-12 shape (no row) on a fresh order id: no other test or context can have written a row for it
+        String orderId = NotificationSeed.freshOrderId();
+        int publicationsBefore = publicationsFor(orderId);
         transactionTemplate.executeWithoutResult(status -> {
-            service.sendOrderConfirmation(input("ORD-012", "CUST-012", "customer012@example.com"));
+            service.sendOrderConfirmation(input(orderId, "CUST-012", "customer012@example.com"));
             status.setRollbackOnly();
         });
 
         assertEquals(
                 0,
                 notificationRepository.findAll().stream()
-                        .filter(n -> "ORD-012".equals(n.getOrderId()))
+                        .filter(n -> orderId.equals(n.getOrderId()))
                         .count());
-        assertEquals(publicationsBefore, publicationsFor("ORD-012"));
+        assertEquals(publicationsBefore, publicationsFor(orderId));
         // a later committed event proves the topic is being served; then wait a bounded time and look for ours
-        String markerOrderId = "ORD-IT-" + UUID.randomUUID();
+        String markerOrderId = NotificationSeed.freshOrderId();
         transactionTemplate.executeWithoutResult(
                 status -> service.sendOrderConfirmation(input(markerOrderId, "CUST-IT", "marker@example.com")));
         awaitSent(markerOrderId);
         kafka.pollFor(Duration.ofSeconds(3));
-        assertTrue(sentFor("ORD-012").isEmpty(), "rolled back: nothing on the topic");
-        assertEquals(publicationsBefore, publicationsFor("ORD-012"));
+        assertTrue(sentFor(orderId).isEmpty(), "rolled back: nothing on the topic");
+        assertEquals(publicationsBefore, publicationsFor(orderId));
     }
 
     @Test
     void commitPublishesOrderConfirmationSentAndCompletesThePublication() {
-        // a fresh orderId: ORD-012 belongs to the Kafka flow test, and rows persist across tests
-        String orderId = "ORD-IT-" + UUID.randomUUID();
+        String orderId = NotificationSeed.freshOrderId();
 
         var notification = transactionTemplate.execute(
                 status -> service.sendOrderConfirmation(input(orderId, "CUST-012", "customer012@example.com")));
