@@ -51,7 +51,8 @@ review: [ ]
       test data: data.sql (C-01, C-13)
       tests: NotificationRepositoryIntegrationTest
       blocked by: T-01, T-05
-- [/] T-09 advanced AFK Outbound port for delivering a notification (core.outbound) answering sent or failed with a reason, and a deterministic in-memory stub for tests (sent by default, failed when a test says so); the real provider is T-22
+- [x] T-09 advanced AFK Outbound port for delivering a notification (core.outbound) answering sent or failed with a reason, and a deterministic in-memory stub for tests (sent by default, failed when a test says so); the real provider is T-22
+      done: claude-sonnet sonnet
       model: ../notifications-consumer-api/domain-model.zdl:116-129, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:207-213
       test data: stub-driven (no row): the stub decides SENT or FAILED
       tests: NotificationDeliveryStubTest
@@ -155,7 +156,7 @@ review: [ ]
 ## S5 delivery provider (outside the flow tests)
 review: [ ]
 
-- [ ] T-22 mechanical AFK Stand-in e-mail adapter behind the T-09 port (decided 2026-11-26 for the demo, no real provider, docs/adr/0002-notification-rules-and-stand-in-sender.md): logs the message and answers sent; a recipient ending in @fail.invalid answers failed with mailbox_unavailable; the flow tests keep the stub
+- [/] T-22 mechanical AFK Stand-in e-mail adapter behind the T-09 port (decided 2026-11-26 for the demo, no real provider, docs/adr/0002-notification-rules-and-stand-in-sender.md): logs the message and answers sent; a recipient ending in @fail.invalid answers failed with mailbox_unavailable; the flow tests keep the stub
       model: ../notifications-consumer-api/domain-model.zdl:62, ../notifications-consumer-api/domain-model.zdl:79-83
       test data: data.sql (C-34 recipient customer034@fail.invalid fails, C-12 recipient customer012@example.com sent; A-11)
       tests: StandInNotificationSenderTest
