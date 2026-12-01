@@ -10,3 +10,5 @@
 2026-12-01T12:04:31Z S0 review -> claude-sonnet at abe9808 (base 50e60a1; implementers grok+sonnet, no independent reviewer available). S1 base abe9808. T-11 -> claude-sonnet
 2026-12-01T12:09:21Z person: ledger + prompts committed on afk with every board commit (routing.md). S0 review and T-11 running (claude-sonnet)
 2026-12-01T12:12:45Z S0 review PASS (claude-sonnet, full suite 26/0 fail, baseline untouched). SHOULD FIX clock() accessor -> check at T-11 merge (drop once tests assert TestClock.NOW). NOTE no unique (order_id,type): asked person. Overlay full-suite duration to update at exit.
+2026-12-01T12:19:08Z T-11 back to claude-sonnet (fix1: C-12 recipient customer012@example.com per A-04; drop clock() accessor per review S0). RED verified by orchestrator (3 errors on stub).
+2026-12-01T12:27:29Z T-11 merged (claude-sonnet, fix1 verified green). T-12 -> grok grok-4.7
