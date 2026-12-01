@@ -99,13 +99,15 @@ review: [ ] (round 1 FIX: .zenwave/handoff/place-order-flow/reports/review-S1.md
       tests: TransactionalOutboxIntegrationTest
       blocked by: T-10, T-11
 
-- [/] T-25 bounded AFK Integration tests share one PostgreSQL across Spring test contexts: a new context (ddl-auto create, data.sql) wipes rows a cached context relies on, and in the full suite PlaceOrderFlowCompletedIntegrationTest#paymentCapturedForC01RedeliveryPublishesNothing found no C-01 row and published OrderConfirmationSent. Make the flow and outbox tests independent of context order (find the root cause first: schema re-creation, data.sql reload, listener timing), so the full Failsafe run is green; apply the same to PlaceOrderFlowStockGoneIntegrationTest (C-13 redelivery). Production code unchanged unless the cause is there
+- [x] T-25 bounded AFK Integration tests share one PostgreSQL across Spring test contexts: a new context (ddl-auto create, data.sql) wipes rows a cached context relies on, and in the full suite PlaceOrderFlowCompletedIntegrationTest#paymentCapturedForC01RedeliveryPublishesNothing found no C-01 row and published OrderConfirmationSent. Make the flow and outbox tests independent of context order (find the root cause first: schema re-creation, data.sql reload, listener timing), so the full Failsafe run is green; apply the same to PlaceOrderFlowStockGoneIntegrationTest (C-13 redelivery). Production code unchanged unless the cause is there
+      done: claude-sonnet sonnet (cause: concurrent integration runs on one stack; tests now seed their own rows, NotificationSeed; orchestrator rule in routing.md)
       fixes: .zenwave/handoff/place-order-flow/reports/review-S1.md (FIX FIRST T-13)
       model: ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:67-68, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:207-213
       test data: data.sql (C-01, C-12, C-13, C-14)
       tests: all *IntegrationTest with Failsafe, twice in a row
       blocked by: T-13, T-16, T-23
 - [ ] T-26 mechanical AFK TransactionalOutboxIntegrationTest rollback leg uses ORD-012, which PlaceOrderFlowCompletedIntegrationTest commits in the same database: use a fresh orderId as the commit leg does; update the stale KafkaBindingsIntegrationTest comment (adapters no longer throw)
+      note: the rollback leg already uses a fresh orderId since T-25; only the KafkaBindingsIntegrationTest comment is left
       fixes: .zenwave/handoff/place-order-flow/reports/review-S1.md (SHOULD FIX T-23, NOTE KafkaBindingsIntegrationTest:27-28)
       test data: data.sql (C-12)
       tests: TransactionalOutboxIntegrationTest, KafkaBindingsIntegrationTest
