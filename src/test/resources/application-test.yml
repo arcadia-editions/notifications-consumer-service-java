@@ -10,3 +10,19 @@ DATASOURCE_USERNAME: postgres
 DATASOURCE_PASSWORD: admin123
 KAFKA_BOOTSTRAP_SERVERS: localhost:9592
 SCHEMA_REGISTRY_URL: http://localhost:8581
+
+# Bound but not started: a cached test context would join notifications_consumer and block on topic provisioning.
+# Nested like application.yml. A flat key does not merge into the existing binding.
+spring:
+  cloud:
+    stream:
+      bindings:
+        payment-captured-event-v1-in-0:
+          consumer:
+            auto-startup: false
+        stock-unavailable-event-v1-in-0:
+          consumer:
+            auto-startup: false
+        order-cancelled-event-v1-in-0:
+          consumer:
+            auto-startup: false
