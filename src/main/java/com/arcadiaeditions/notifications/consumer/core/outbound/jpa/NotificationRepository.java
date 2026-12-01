@@ -12,4 +12,8 @@ import org.springframework.stereotype.Repository;
  */
 @SuppressWarnings("unused")
 @Repository
-public interface NotificationRepository extends JpaRepository<Notification, Long> {}
+public interface NotificationRepository extends JpaRepository<Notification, Long> {
+
+    /** One notification per orderId and type: the redelivery key (ADR 0002). */
+    Optional<Notification> findByOrderIdAndType(String orderId, NotificationType type);
+}
