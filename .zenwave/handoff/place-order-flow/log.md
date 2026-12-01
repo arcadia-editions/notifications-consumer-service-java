@@ -26,3 +26,5 @@
 2026-12-01T15:20:31Z T-20 -> claude-sonnet (unit tests only, while review-S2 holds the stack)
 2026-12-01T15:22:03Z review-S2 PASS (grok, full suite 38/38; overlapped T-25 runs but did not hit the wipe). Orchestrator now verifying T-25 (integration set, alone on stack).
 2026-12-01T15:27:33Z T-25 merged (claude-sonnet; orchestrator verified integration set alone on stack: 16/16 green). T-26 reduced to the stale comment. Next, one at a time: T-20 (running, unit), then T-26, T-19, T-21; then review-S1 round 2, S3, S4, S5.
+2026-12-01T15:31:08Z T-20 back to claude-sonnet (fix1: stub state leaks across tests; reset it in reloadTestData). Main code accepted.
+2026-12-01T15:37:42Z T-20 merged (claude-sonnet, fix1 verified green). T-26 -> grok grok-4.7 (comments only, no integration run)
