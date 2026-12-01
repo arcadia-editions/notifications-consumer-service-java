@@ -53,25 +53,56 @@ public class NotificationsConsumerServiceImpl implements NotificationsConsumerSe
         this.clock = clock;
     }
 
-    Clock clock() {
-        return clock;
-    }
-
     public Notification sendOrderConfirmation(SendOrderConfirmationInput input) {
 
         log.debug("Request sendOrderConfirmation: {}", input);
 
-        var notification = notificationsConsumerServiceMapper.update(new Notification(), input);
-        // TODO: implement this method
+        // redelivery (ADR 0002): one Notification per orderId + type, already SENT or FAILED -> no-op
+        var existing =
+                notificationRepository.findByOrderIdAndType(input.getOrderId(), NotificationType.ORDER_CONFIRMATION);
+        if (existing.isPresent()) {
+            return existing.get();
+        }
+
+        var createdAt = Instant.now(clock);
+        var notification = new Notification()
+                .setNotificationId(newNotificationId(createdAt))
+                .setCustomerId(input.getCustomerId())
+                .setOrderId(input.getOrderId())
+                .setType(NotificationType.ORDER_CONFIRMATION)
+                .setChannel(NotificationChannel.EMAIL)
+                .setRecipient(input.getCustomerEmail())
+                .setSubject("Your order " + input.getOrderId() + " is confirmed")
+                .setBody("Your order " + input.getOrderId() + " is confirmed and on its way.")
+                .setStatus(NotificationStatus.PENDING)
+                .setCreatedAt(createdAt);
+
+        var result = notificationDelivery.deliver(new NotificationDelivery.DeliveryRequest(
+                notification.getChannel(),
+                notification.getRecipient(),
+                notification.getSubject(),
+                notification.getBody()));
+        if (!result.sent()) {
+            // failed branch: T-20
+            throw new UnsupportedOperationException("sendOrderConfirmation failed branch: see T-20");
+        }
+        notification.setStatus(NotificationStatus.SENT).setSentAt(Instant.now(clock));
+
+        notification = notificationRepository.save(notification);
+
         // emit events
         var orderConfirmationSent = eventsMapper.asOrderConfirmationSent(notification);
         eventsProducer.onOrderConfirmationSent(
                 orderConfirmationSent, new NotificationsConsumerEventsProducer.OrderConfirmationSentHeaders());
-        var notificationDeliveryFailed = eventsMapper.asNotificationDeliveryFailed(notification);
-        eventsProducer.onNotificationDeliveryFailed(
-                notificationDeliveryFailed,
-                new NotificationsConsumerEventsProducer.NotificationDeliveryFailedHeaders());
         return notification;
+    }
+
+    /** UUIDv7 (RFC 9562): 48-bit unix millis from the Clock, then version, then random bits. */
+    static String newNotificationId(Instant now) {
+        var random = java.util.concurrent.ThreadLocalRandom.current();
+        long msb = (now.toEpochMilli() << 16) | 0x7000L | (random.nextLong() & 0x0FFFL);
+        long lsb = (random.nextLong() & 0x3FFFFFFFFFFFFFFFL) | 0x8000000000000000L;
+        return new UUID(msb, lsb).toString();
     }
 
     public Notification sendStockUnavailableNotification(SendStockUnavailableNotificationInput input) {
