@@ -12,6 +12,7 @@ import com.arcadiaeditions.notifications.consumer.core.domain.*;
 import com.arcadiaeditions.notifications.consumer.core.inbound.*;
 import com.arcadiaeditions.notifications.consumer.core.inbound.dtos.*;
 import com.arcadiaeditions.notifications.consumer.core.outbound.jpa.*;
+import com.arcadiaeditions.notifications.consumer.events.avro.OrderCancelledNotificationSent;
 import com.arcadiaeditions.notifications.consumer.events.avro.OrderConfirmationSent;
 import com.arcadiaeditions.notifications.consumer.events.avro.StockUnavailableNotificationSent;
 import com.arcadiaeditions.notifications.consumer.infrastructure.jpa.inmemory.*;
@@ -228,8 +229,105 @@ class NotificationsConsumerServiceTest {
                 0, producer.getOnNotificationDeliveryFailedCapturedMessages().size());
     }
 
+    private SendOrderCancelledNotificationInput cancelledInput(String n, String reason) {
+        return new SendOrderCancelledNotificationInput()
+                .setOrderId("ORD-" + n)
+                .setCustomerId("CUST-" + n)
+                .setReason(reason)
+                .setCustomerEmail("customer" + n + "@example.com");
+    }
+
+    /** C-03 first delivery: ORD-003 has no Notification. */
     @Test
-    void sendOrderCancelledNotificationTest() { // TODO: implement this test
+    void sendOrderCancelledNotificationTest() {
+        var result =
+                notificationsConsumerService.sendOrderCancelledNotification(cancelledInput("003", "PAYMENT_DECLINED"));
+
+        var now = Instant.parse("2026-10-14T10:00:00Z");
+        assertEquals(NotificationType.ORDER_CANCELLED, result.getType());
+        assertEquals(NotificationChannel.EMAIL, result.getChannel());
+        assertEquals(NotificationStatus.SENT, result.getStatus());
+        assertEquals("ORD-003", result.getOrderId());
+        assertEquals("CUST-003", result.getCustomerId());
+        assertEquals("customer003@example.com", result.getRecipient());
+        assertEquals("Your order ORD-003 was cancelled", result.getSubject());
+        assertEquals("Your order ORD-003 was cancelled: PAYMENT_DECLINED. No payment was captured.", result.getBody());
+        assertEquals(now, result.getCreatedAt());
+        assertEquals(now, result.getSentAt());
+        assertNull(result.getFailedAt());
+        assertNull(result.getFailureReason());
+        assertEquals(7, UUID.fromString(result.getNotificationId()).version());
+
+        var saved = notificationRepository
+                .findByOrderIdAndType("ORD-003", NotificationType.ORDER_CANCELLED)
+                .orElseThrow();
+        assertEquals(result.getNotificationId(), saved.getNotificationId());
+
+        var requests = context.getNotificationDeliveryStub().requests();
+        assertEquals(1, requests.size());
+        assertEquals("customer003@example.com", requests.get(0).recipient());
+
+        var producer = context.getEventsProducerInMemoryContext().notificationsConsumerEventsProducer();
+        assertEquals(
+                1,
+                producer.getOnOrderCancelledNotificationSentCapturedMessages().size());
+        assertEquals(
+                0, producer.getOnNotificationDeliveryFailedCapturedMessages().size());
+        var event = (OrderCancelledNotificationSent) producer.getOnOrderCancelledNotificationSentCapturedMessages()
+                .get(0)
+                .getPayload();
+        assertEquals(result.getNotificationId(), event.getNotificationId());
+        assertEquals("ORD-003", event.getOrderId());
+        assertEquals("PAYMENT_DECLINED", String.valueOf(event.getReason()));
+    }
+
+    /** Each other reason states itself in the body (texts of C-06, C-07, C-08, C-09). */
+    @Test
+    void sendOrderCancelledNotificationOtherReasons() {
+        for (var reason : java.util.List.of("RESERVATION_EXPIRED", "PAYMENT_RETRY_EXHAUSTED", "PAYMENT_VOIDED")) {
+            var result = notificationsConsumerService.sendOrderCancelledNotification(cancelledInput("040", reason));
+            assertEquals(
+                    "Your order ORD-040 was cancelled: " + reason + ". No payment was captured.", result.getBody());
+            notificationRepository.deleteAll();
+        }
+    }
+
+    /** C-33 first delivery, void refused: the body says the hold may still show (text of C-10). */
+    @Test
+    void sendOrderCancelledNotificationVoidFailed() {
+        var result = notificationsConsumerService.sendOrderCancelledNotification(
+                cancelledInput("033", "PAYMENT_VOID_FAILED"));
+
+        assertEquals(
+                "Your order ORD-033 was cancelled: PAYMENT_VOID_FAILED. No payment was captured, but the hold may"
+                        + " still show on your statement until it is released.",
+                result.getBody());
+        var producer = context.getEventsProducerInMemoryContext().notificationsConsumerEventsProducer();
+        var event = (OrderCancelledNotificationSent) producer.getOnOrderCancelledNotificationSentCapturedMessages()
+                .get(0)
+                .getPayload();
+        assertEquals("PAYMENT_VOID_FAILED", String.valueOf(event.getReason()));
+    }
+
+    /** C-06 redelivery: already SENT, returned as is, no delivery, no event. */
+    @Test
+    void sendOrderCancelledNotificationRedeliveryIsNoOp() {
+        var before = notificationRepository
+                .findByOrderIdAndType("ORD-006", NotificationType.ORDER_CANCELLED)
+                .orElseThrow();
+
+        var result = notificationsConsumerService.sendOrderCancelledNotification(
+                cancelledInput("006", "RESERVATION_EXPIRED"));
+
+        assertEquals(before.getNotificationId(), result.getNotificationId());
+        assertEquals(NotificationStatus.SENT, result.getStatus());
+        assertEquals(0, context.getNotificationDeliveryStub().requests().size());
+        var producer = context.getEventsProducerInMemoryContext().notificationsConsumerEventsProducer();
+        assertEquals(
+                0,
+                producer.getOnOrderCancelledNotificationSentCapturedMessages().size());
+        assertEquals(
+                0, producer.getOnNotificationDeliveryFailedCapturedMessages().size());
     }
 
     /** Spring builds the service on the test profile; that context must supply the same fixed Clock. */

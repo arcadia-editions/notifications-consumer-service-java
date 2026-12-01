@@ -159,17 +159,55 @@ public class NotificationsConsumerServiceImpl implements NotificationsConsumerSe
 
         log.debug("Request sendOrderCancelledNotification: {}", input);
 
-        var notification = notificationsConsumerServiceMapper.update(new Notification(), input);
-        // TODO: implement this method
+        // redelivery (ADR 0002): one Notification per orderId + type, already SENT or FAILED -> no-op
+        var existing =
+                notificationRepository.findByOrderIdAndType(input.getOrderId(), NotificationType.ORDER_CANCELLED);
+        if (existing.isPresent()) {
+            return existing.get();
+        }
+
+        var body = "Your order " + input.getOrderId() + " was cancelled: " + input.getReason()
+                + ". No payment was captured"
+                + ("PAYMENT_VOID_FAILED".equals(input.getReason())
+                        ? ", but the hold may still show on your statement until it is released."
+                        : ".");
+        var createdAt = Instant.now(clock);
+        var notification = new Notification()
+                .setNotificationId(newNotificationId(createdAt))
+                .setCustomerId(input.getCustomerId())
+                .setOrderId(input.getOrderId())
+                .setType(NotificationType.ORDER_CANCELLED)
+                .setChannel(NotificationChannel.EMAIL)
+                .setRecipient(input.getCustomerEmail())
+                .setSubject("Your order " + input.getOrderId() + " was cancelled")
+                .setBody(body)
+                .setStatus(NotificationStatus.PENDING)
+                .setCreatedAt(createdAt);
+
+        if (!deliver(notification)) {
+            // failed branch: T-20
+            throw new UnsupportedOperationException("sendOrderCancelledNotification failed branch: see T-20");
+        }
+        notification.setStatus(NotificationStatus.SENT).setSentAt(Instant.now(clock));
+
+        notification = notificationRepository.save(notification);
+
         // emit events
-        var orderCancelledNotificationSent = eventsMapper.asOrderCancelledNotificationSent(notification);
+        var orderCancelledNotificationSent =
+                eventsMapper.asOrderCancelledNotificationSent(notification, input.getReason());
         eventsProducer.onOrderCancelledNotificationSent(
                 orderCancelledNotificationSent,
                 new NotificationsConsumerEventsProducer.OrderCancelledNotificationSentHeaders());
-        var notificationDeliveryFailed = eventsMapper.asNotificationDeliveryFailed(notification);
-        eventsProducer.onNotificationDeliveryFailed(
-                notificationDeliveryFailed,
-                new NotificationsConsumerEventsProducer.NotificationDeliveryFailedHeaders());
         return notification;
+    }
+
+    private boolean deliver(Notification notification) {
+        return notificationDelivery
+                .deliver(new NotificationDelivery.DeliveryRequest(
+                        notification.getChannel(),
+                        notification.getRecipient(),
+                        notification.getSubject(),
+                        notification.getBody()))
+                .sent();
     }
 }
