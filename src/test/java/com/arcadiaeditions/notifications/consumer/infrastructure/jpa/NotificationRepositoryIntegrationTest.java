@@ -4,6 +4,7 @@ import com.arcadiaeditions.notifications.consumer.core.domain.*;
 import com.arcadiaeditions.notifications.consumer.core.outbound.jpa.NotificationRepository;
 import jakarta.persistence.EntityManager;
 import java.time.*;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -63,6 +64,8 @@ class NotificationRepositoryIntegrationTest extends BaseRepositoryIntegrationTes
     void updateTest() {
         var id = 1L;
         var notification = notificationRepository.findById(id).orElseThrow();
+        // timestamp(6) with time zone keeps microseconds. Assert the value set, not Instant.now().
+        var timestamp = Instant.parse("2026-10-14T10:00:00.123456789Z").truncatedTo(ChronoUnit.MICROS);
         notification.setNotificationId("");
         notification.setCustomerId("");
         notification.setOrderId("");
@@ -73,12 +76,14 @@ class NotificationRepositoryIntegrationTest extends BaseRepositoryIntegrationTes
         notification.setSubject("");
         notification.setBody("");
         notification.setRecipient("");
-        notification.setCreatedAt(Instant.now());
-        notification.setSentAt(Instant.now());
-        notification.setFailedAt(Instant.now());
+        notification.setCreatedAt(timestamp);
+        notification.setSentAt(timestamp);
+        notification.setFailedAt(timestamp);
         notification.setFailureReason("");
 
         notification = notificationRepository.save(notification);
+        entityManager.flush();
+        entityManager.refresh(notification);
         Assertions.assertEquals("", notification.getNotificationId());
         Assertions.assertEquals("", notification.getCustomerId());
         Assertions.assertEquals("", notification.getOrderId());
@@ -89,9 +94,9 @@ class NotificationRepositoryIntegrationTest extends BaseRepositoryIntegrationTes
         Assertions.assertEquals("", notification.getSubject());
         Assertions.assertEquals("", notification.getBody());
         Assertions.assertEquals("", notification.getRecipient());
-        Assertions.assertEquals(Instant.now(), notification.getCreatedAt());
-        Assertions.assertEquals(Instant.now(), notification.getSentAt());
-        Assertions.assertEquals(Instant.now(), notification.getFailedAt());
+        Assertions.assertEquals(timestamp, notification.getCreatedAt());
+        Assertions.assertEquals(timestamp, notification.getSentAt());
+        Assertions.assertEquals(timestamp, notification.getFailedAt());
         Assertions.assertEquals("", notification.getFailureReason());
     }
 
