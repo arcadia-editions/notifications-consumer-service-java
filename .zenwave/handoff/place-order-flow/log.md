@@ -15,3 +15,4 @@
 2026-12-01T13:02:26Z T-12 merged (grok grok-4.7, verified green). T-13 -> claude-sonnet
 2026-12-01T13:21:57Z T-13 merged (claude-sonnet, verified green; stub made thread-safe). T-23 -> claude-sonnet
 2026-12-01T14:13:48Z T-23 merged (claude-sonnet, verified green; event_publication count compared before/after, accepted). S1 complete at 8fcfdf3; review-S1 -> grok grok-4.7 (implemented T-12 only; no independent reviewer). S2 base 8fcfdf3. T-14 -> claude-sonnet
+2026-12-01T14:22:09Z T-14 merged (claude-sonnet, RED seen by worker, verified green, texts match C-13/C-30 rows). T-15 -> claude-sonnet (grok busy with review-S1)

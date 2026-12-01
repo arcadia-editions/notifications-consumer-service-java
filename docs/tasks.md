@@ -104,12 +104,13 @@ path: StartOrderCheckout > startOrderCheckout > reserveStock[StockUnavailableRes
       > sendStockUnavailableNotification[sent] > StockUnavailableNotificationSent > end stockGone
 review: [ ]
 
-- [/] T-14 bounded AFK sendStockUnavailableNotification sent: as T-11 with type STOCK_UNAVAILABLE and skus = the unavailableItems skus; emit only StockUnavailableNotificationSent with the skus
+- [x] T-14 bounded AFK sendStockUnavailableNotification sent: as T-11 with type STOCK_UNAVAILABLE and skus = the unavailableItems skus; emit only StockUnavailableNotificationSent with the skus
+      done: claude-sonnet sonnet
       model: ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:223-234, ../notifications-consumer-api/domain-model.zdl:97-106, ../notifications-consumer-api/domain-model.zdl:122-124, ../notifications-consumer-api/domain-model.zdl:141-150
       test data: data.sql (C-14 first delivery, C-13 redelivery, C-30 two SKUs)
       tests: NotificationsConsumerServiceTest#sendStockUnavailableNotificationTest
       blocked by: T-11
-- [ ] T-15 mechanical AFK StockUnavailableConsumerService: map StockUnavailable orderId, customerId, customerEmail and unavailableItems (sku, requestedQuantity, availableQuantity) to SendStockUnavailableNotificationInput and call sendStockUnavailableNotification
+- [/] T-15 mechanical AFK StockUnavailableConsumerService: map StockUnavailable orderId, customerId, customerEmail and unavailableItems (sku, requestedQuantity, availableQuantity) to SendStockUnavailableNotificationInput and call sendStockUnavailableNotification
       model: ../notifications-consumer-api/domain-model.zdl:97-106, ../notifications-consumer-api/domain-model.zdl:122, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:228
       test data: data.sql (C-14, C-30)
       tests: StockUnavailableConsumerServiceTest
