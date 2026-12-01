@@ -86,12 +86,13 @@ review: [ ]
       test data: data.sql (C-12)
       tests: PaymentCapturedConsumerServiceTest
       blocked by: T-11
-- [/] T-13 bounded AFK Flow test completed (notifications side): a PaymentCaptured message for C-12 publishes OrderConfirmationSent on notifications-consumer.order-confirmation-sent.event.avro.v1; the same message for C-01 publishes nothing
+- [x] T-13 bounded AFK Flow test completed (notifications side): a PaymentCaptured message for C-12 publishes OrderConfirmationSent on notifications-consumer.order-confirmation-sent.event.avro.v1; the same message for C-01 publishes nothing
+      done: claude-sonnet sonnet
       model: ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:207-213, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:340-345
       test data: data.sql (C-01, C-12)
       tests: PlaceOrderFlowCompletedIntegrationTest
       blocked by: T-10, T-12
-- [ ] T-23 bounded AFK Outbox test (ADR 0003): sendOrderConfirmation for C-12 inside a transaction that rolls back leaves no event_publication row and nothing on notifications-consumer.order-confirmation-sent.event.avro.v1; after commit the event arrives (await) and its publication is completed
+- [/] T-23 bounded AFK Outbox test (ADR 0003): sendOrderConfirmation for C-12 inside a transaction that rolls back leaves no event_publication row and nothing on notifications-consumer.order-confirmation-sent.event.avro.v1; after commit the event arrives (await) and its publication is completed
       model: ../notifications-consumer-api/domain-model.zdl:118-120, ../notifications-consumer-api/domain-model.zdl:131-139
       test data: data.sql (C-12)
       tests: TransactionalOutboxIntegrationTest
