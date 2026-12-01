@@ -36,3 +36,4 @@
 - 2026-12-01 review S3+S4 grok PASS both (53/53, 919 s); clone removed. S5 review -> claude-sonnet (T-22 by grok). base of S5: b452e94^
 - 2026-12-01 review S5 -> claude-sonnet in .zenwave/work/review-S5 at 1edada4, range bfd05e2..b452e94
 - 2026-12-01 review S5 claude-sonnet PASS (51/51). All slices reviewed. Exit: check mode next.
+- 2026-12-01 exit: check mode (tasks-from-code-and-models) found no gaps (ZDL lint OK, no TODO, no open proposals). Overlay suite duration updated. Board archived to docs/tasks/place-order-flow-baseline-place-order-flow-5.md. Flow done, awaits person's signed merge.
