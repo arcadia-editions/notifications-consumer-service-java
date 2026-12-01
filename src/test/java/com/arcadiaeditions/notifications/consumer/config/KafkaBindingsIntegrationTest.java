@@ -24,9 +24,9 @@ import org.springframework.test.context.ActiveProfiles;
  * cancellation and delivery-failed channels. Binding names come from the generated SDK: consumer function beans in
  * {@code asyncapi.client}, producer {@code *BindingName} fields in {@code asyncapi.provider}.
  *
- * <p>data.sql C-12 is a consumed PaymentCaptured (first delivery, no notification row). The adapters still throw, so
- * this test does not publish or consume a message. It checks each binding and that the context starts on the test
- * stack (ADR 0004: Kafka 9592, Schema Registry 8581).
+ * <p>PaymentCaptured, StockUnavailable and OrderCancelled map the event and call the service. This test checks the
+ * binding properties and that the context starts on the test stack (ADR 0004: Kafka 9592, Schema Registry 8581).
+ * Message flow is covered by the PlaceOrderFlow*IntegrationTest classes.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
 @ActiveProfiles("test")
