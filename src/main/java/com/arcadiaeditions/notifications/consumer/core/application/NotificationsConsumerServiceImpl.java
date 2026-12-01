@@ -33,13 +33,23 @@ public class NotificationsConsumerServiceImpl implements NotificationsConsumerSe
     private final EventsMapper eventsMapper = EventsMapper.INSTANCE;
     private final NotificationsConsumerEventsProducer eventsProducer;
 
+    /** createdAt, sentAt, failedAt. */
+    private final Clock clock;
+
     /**
      * Constructor.
      */
     public NotificationsConsumerServiceImpl(
-            NotificationRepository notificationRepository, NotificationsConsumerEventsProducer eventsProducer) {
+            NotificationRepository notificationRepository,
+            NotificationsConsumerEventsProducer eventsProducer,
+            Clock clock) {
         this.notificationRepository = notificationRepository;
         this.eventsProducer = eventsProducer;
+        this.clock = clock;
+    }
+
+    Clock clock() {
+        return clock;
     }
 
     public Notification sendOrderConfirmation(SendOrderConfirmationInput input) {

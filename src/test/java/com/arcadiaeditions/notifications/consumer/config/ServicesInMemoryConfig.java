@@ -4,6 +4,7 @@ import com.arcadiaeditions.notifications.consumer.asyncapi.provider.*;
 import com.arcadiaeditions.notifications.consumer.core.application.*;
 import com.arcadiaeditions.notifications.consumer.core.domain.*;
 import com.arcadiaeditions.notifications.consumer.core.inbound.*;
+import java.time.Clock;
 import java.util.List;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -18,9 +19,13 @@ public class ServicesInMemoryConfig extends RepositoriesInMemoryConfig {
 
     protected final EventsProducerInMemoryContext eventsProducerInMemoryContext = new EventsProducerInMemoryContext();
 
+    protected final Clock clock = TestClock.FIXED;
+
     protected final NotificationsConsumerServiceImpl notificationsConsumerService =
             new NotificationsConsumerServiceImpl(
-                    notificationRepository(), eventsProducerInMemoryContext.notificationsConsumerEventsProducer());
+                    notificationRepository(),
+                    eventsProducerInMemoryContext.notificationsConsumerEventsProducer(),
+                    clock);
 
     @Bean
     public <T extends NotificationsConsumerService> T notificationsConsumerService() {
