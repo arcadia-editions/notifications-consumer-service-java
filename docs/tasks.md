@@ -92,7 +92,8 @@ review: [ ]
       test data: data.sql (C-01, C-12)
       tests: PlaceOrderFlowCompletedIntegrationTest
       blocked by: T-10, T-12
-- [/] T-23 bounded AFK Outbox test (ADR 0003): sendOrderConfirmation for C-12 inside a transaction that rolls back leaves no event_publication row and nothing on notifications-consumer.order-confirmation-sent.event.avro.v1; after commit the event arrives (await) and its publication is completed
+- [x] T-23 bounded AFK Outbox test (ADR 0003): sendOrderConfirmation for C-12 inside a transaction that rolls back leaves no event_publication row and nothing on notifications-consumer.order-confirmation-sent.event.avro.v1; after commit the event arrives (await) and its publication is completed
+      done: claude-sonnet sonnet
       model: ../notifications-consumer-api/domain-model.zdl:118-120, ../notifications-consumer-api/domain-model.zdl:131-139
       test data: data.sql (C-12)
       tests: TransactionalOutboxIntegrationTest
@@ -103,7 +104,7 @@ path: StartOrderCheckout > startOrderCheckout > reserveStock[StockUnavailableRes
       > sendStockUnavailableNotification[sent] > StockUnavailableNotificationSent > end stockGone
 review: [ ]
 
-- [ ] T-14 bounded AFK sendStockUnavailableNotification sent: as T-11 with type STOCK_UNAVAILABLE and skus = the unavailableItems skus; emit only StockUnavailableNotificationSent with the skus
+- [/] T-14 bounded AFK sendStockUnavailableNotification sent: as T-11 with type STOCK_UNAVAILABLE and skus = the unavailableItems skus; emit only StockUnavailableNotificationSent with the skus
       model: ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:223-234, ../notifications-consumer-api/domain-model.zdl:97-106, ../notifications-consumer-api/domain-model.zdl:122-124, ../notifications-consumer-api/domain-model.zdl:141-150
       test data: data.sql (C-14 first delivery, C-13 redelivery, C-30 two SKUs)
       tests: NotificationsConsumerServiceTest#sendStockUnavailableNotificationTest
