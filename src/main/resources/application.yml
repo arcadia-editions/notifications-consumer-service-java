@@ -41,15 +41,48 @@ spring:
         useServerPrepStmts: true
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
+    # Confluent wire format. TopicNameStrategy (<topic>-value). Schemas in the Schema Registry.
+    # Fallback stays on the local-dev port (ADR 0004). Tests set SCHEMA_REGISTRY_URL to :8581.
+    properties:
+      schema.registry.url: ${SCHEMA_REGISTRY_URL:http://localhost:8081}
+      specific.avro.reader: true
     producer:
       key-serializer: org.apache.kafka.common.serialization.LongSerializer
+      value-serializer: io.confluent.kafka.serializers.KafkaAvroSerializer
     consumer:
       key-deserializer: org.apache.kafka.common.serialization.LongDeserializer
+      value-deserializer: io.confluent.kafka.serializers.KafkaAvroDeserializer
   cloud:
+    function:
+      # Generated consumer beans in asyncapi.client. SCS 5 reads this property;
+      # spring.cloud.stream.function.definition is ignored.
+      definition: payment-captured-event-v1;stock-unavailable-event-v1;order-cancelled-event-v1
     stream:
       kafka.binder.enable-observation: true
-      function:
-        definition: on-customer-event;
       bindings:
-        on-customer-event-out:
-          destination: customer.events
+        # consumed (asyncapi-client.yml). group is x-groupId.
+        payment-captured-event-v1-in-0:
+          destination: payments-processing.payment-captured.event.avro.v1
+          group: notifications_consumer
+          consumer.use-native-decoding: true
+        stock-unavailable-event-v1-in-0:
+          destination: orders-checkout.stock-unavailable.event.avro.v1
+          group: notifications_consumer
+          consumer.use-native-decoding: true
+        order-cancelled-event-v1-in-0:
+          destination: orders-checkout.order-cancelled.event.avro.v1
+          group: notifications_consumer
+          consumer.use-native-decoding: true
+        # published. ADR 0003 outbox sends to the binding name, not the topic.
+        on-order-confirmation-sent-out:
+          destination: notifications-consumer.order-confirmation-sent.event.avro.v1
+          producer.use-native-encoding: true
+        on-stock-unavailable-notification-sent-out:
+          destination: notifications-consumer.stock-unavailable-notification-sent.event.avro.v1
+          producer.use-native-encoding: true
+        on-order-cancelled-notification-sent-out:
+          destination: notifications-consumer.order-cancelled-notification-sent.event.avro.v1
+          producer.use-native-encoding: true
+        on-notification-delivery-failed-out:
+          destination: notifications-consumer.notification-delivery-failed.event.avro.v1
+          producer.use-native-encoding: true
