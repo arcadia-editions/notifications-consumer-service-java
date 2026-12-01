@@ -1,7 +1,6 @@
 package com.arcadiaeditions.notifications.consumer.config;
 
 import com.arcadiaeditions.notifications.consumer.core.outbound.NotificationDelivery;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -10,8 +9,8 @@ import java.util.List;
  */
 public class NotificationDeliveryStub implements NotificationDelivery {
 
-    private final List<DeliveryRequest> requests = new ArrayList<>();
-    private String failureReason;
+    private final List<DeliveryRequest> requests = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private volatile String failureReason;
 
     @Override
     public DeliveryResult deliver(DeliveryRequest request) {
