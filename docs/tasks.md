@@ -176,7 +176,8 @@ review: [ ]
       test data: data.sql (first delivery failed: C-34 confirmation, C-35 stock unavailable, C-36 cancellation; redelivery on FAILED: C-32, C-31, C-08)
       tests: NotificationsConsumerServiceTest#sendOrderConfirmationFailedTest, NotificationsConsumerServiceTest#sendStockUnavailableNotificationFailedTest, NotificationsConsumerServiceTest#sendOrderCancelledNotificationFailedTest
       blocked by: T-11, T-14, T-17
-- [/] T-21 bounded AFK Flow test notificationFailed (notifications side): with the stub failing, each consumed event publishes NotificationDeliveryFailed with its type (ORDER_CONFIRMATION, STOCK_UNAVAILABLE, ORDER_CANCELLED) and nothing on the sent topics
+- [x] T-21 bounded AFK Flow test notificationFailed (notifications side): with the stub failing, each consumed event publishes NotificationDeliveryFailed with its type (ORDER_CONFIRMATION, STOCK_UNAVAILABLE, ORDER_CANCELLED) and nothing on the sent topics
+      done: claude-sonnet sonnet
       model: ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:336-345, ../notifications-consumer-api/domain-model.zdl:163-175
       test data: data.sql (C-34, C-35, C-36)
       tests: PlaceOrderFlowNotificationFailedIntegrationTest
