@@ -129,12 +129,13 @@ path: ... > StockReleased > cancelOrder > OrderCancelled > sendOrderCancelledNot
       PAYMENT_RETRY_EXHAUSTED, PAYMENT_VOIDED, PAYMENT_VOID_FAILED)
 review: [ ]
 
-- [/] T-17 bounded AFK sendOrderCancelledNotification sent: as T-11 with type ORDER_CANCELLED; the body states the reason, and for PAYMENT_VOID_FAILED says the hold may still show; emit only OrderCancelledNotificationSent with reason = input.reason (EventsMapper leaves reason unmapped today)
+- [x] T-17 bounded AFK sendOrderCancelledNotification sent: as T-11 with type ORDER_CANCELLED; the body states the reason, and for PAYMENT_VOID_FAILED says the hold may still show; emit only OrderCancelledNotificationSent with reason = input.reason (EventsMapper leaves reason unmapped today)
+      done: claude-sonnet sonnet
       model: ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:322-334, ../notifications-consumer-api/domain-model.zdl:108-113, ../notifications-consumer-api/domain-model.zdl:126-128, ../notifications-consumer-api/domain-model.zdl:152-161
       test data: data.sql (C-03 first delivery, also with each other reason; C-06 redelivery; C-33 void refused first delivery, C-10 its expected text)
       tests: NotificationsConsumerServiceTest#sendOrderCancelledNotificationTest
       blocked by: T-11
-- [ ] T-18 mechanical AFK OrderCancelledConsumerService: map OrderCancelled orderId, customerId, customerEmail, reason to SendOrderCancelledNotificationInput and call sendOrderCancelledNotification
+- [/] T-18 mechanical AFK OrderCancelledConsumerService: map OrderCancelled orderId, customerId, customerEmail, reason to SendOrderCancelledNotificationInput and call sendOrderCancelledNotification
       model: ../notifications-consumer-api/domain-model.zdl:108-113, ../notifications-consumer-api/domain-model.zdl:126, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:328
       test data: data.sql (C-03)
       tests: OrderCancelledConsumerServiceTest
