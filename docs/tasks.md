@@ -22,7 +22,7 @@ Baseline failures confirmed by mvn verify 2026-11-25: only NotificationRepositor
 -->
 
 ## S0 Baseline
-review: [ ]
+review: [x] claude-sonnet PASS 2026-12-01 (.zenwave/handoff/place-order-flow/reports/review-S0.md; full suite 26/26 green)
 
 - [x] T-01 mechanical AFK Generated tests that should pass do: updateTest without Instant.now() (fails at the baseline, mvn verify 2026-11-25)
       done: grok grok-4.7
