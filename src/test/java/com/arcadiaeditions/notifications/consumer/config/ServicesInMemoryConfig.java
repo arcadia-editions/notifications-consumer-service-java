@@ -43,6 +43,7 @@ public class ServicesInMemoryConfig extends RepositoriesInMemoryConfig {
         var notifications = _notifications != null
                 ? _notifications
                 : testDataLoader.loadCollectionTestDataAsObjects(Notification.class);
+        notificationDeliveryStub.reset();
         notificationRepository().deleteAll();
         notificationRepository().saveAll(notifications);
     }

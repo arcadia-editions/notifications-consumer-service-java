@@ -77,14 +77,8 @@ public class NotificationsConsumerServiceImpl implements NotificationsConsumerSe
                 .setStatus(NotificationStatus.PENDING)
                 .setCreatedAt(createdAt);
 
-        var result = notificationDelivery.deliver(new NotificationDelivery.DeliveryRequest(
-                notification.getChannel(),
-                notification.getRecipient(),
-                notification.getSubject(),
-                notification.getBody()));
-        if (!result.sent()) {
-            // failed branch: T-20
-            throw new UnsupportedOperationException("sendOrderConfirmation failed branch: see T-20");
+        if (!deliver(notification)) {
+            return saveAndEmitFailed(notification);
         }
         notification.setStatus(NotificationStatus.SENT).setSentAt(Instant.now(clock));
 
@@ -134,14 +128,8 @@ public class NotificationsConsumerServiceImpl implements NotificationsConsumerSe
                 .setStatus(NotificationStatus.PENDING)
                 .setCreatedAt(createdAt);
 
-        var result = notificationDelivery.deliver(new NotificationDelivery.DeliveryRequest(
-                notification.getChannel(),
-                notification.getRecipient(),
-                notification.getSubject(),
-                notification.getBody()));
-        if (!result.sent()) {
-            // failed branch: T-20
-            throw new UnsupportedOperationException("sendStockUnavailableNotification failed branch: see T-20");
+        if (!deliver(notification)) {
+            return saveAndEmitFailed(notification);
         }
         notification.setStatus(NotificationStatus.SENT).setSentAt(Instant.now(clock));
 
@@ -185,8 +173,7 @@ public class NotificationsConsumerServiceImpl implements NotificationsConsumerSe
                 .setCreatedAt(createdAt);
 
         if (!deliver(notification)) {
-            // failed branch: T-20
-            throw new UnsupportedOperationException("sendOrderCancelledNotification failed branch: see T-20");
+            return saveAndEmitFailed(notification);
         }
         notification.setStatus(NotificationStatus.SENT).setSentAt(Instant.now(clock));
 
@@ -201,13 +188,26 @@ public class NotificationsConsumerServiceImpl implements NotificationsConsumerSe
         return notification;
     }
 
+    /** Delivers; on failure records the port's reason on the notification (status stays for the caller). */
     private boolean deliver(Notification notification) {
-        return notificationDelivery
-                .deliver(new NotificationDelivery.DeliveryRequest(
-                        notification.getChannel(),
-                        notification.getRecipient(),
-                        notification.getSubject(),
-                        notification.getBody()))
-                .sent();
+        var result = notificationDelivery.deliver(new NotificationDelivery.DeliveryRequest(
+                notification.getChannel(),
+                notification.getRecipient(),
+                notification.getSubject(),
+                notification.getBody()));
+        if (!result.sent()) {
+            notification.setFailureReason(result.failureReason());
+        }
+        return result.sent();
+    }
+
+    /** Failed branch: FAILED + failedAt + failureReason, persist, emit only NotificationDeliveryFailed. */
+    private Notification saveAndEmitFailed(Notification notification) {
+        notification.setStatus(NotificationStatus.FAILED).setFailedAt(Instant.now(clock));
+        notification = notificationRepository.save(notification);
+        eventsProducer.onNotificationDeliveryFailed(
+                eventsMapper.asNotificationDeliveryFailed(notification),
+                new NotificationsConsumerEventsProducer.NotificationDeliveryFailedHeaders());
+        return notification;
     }
 }

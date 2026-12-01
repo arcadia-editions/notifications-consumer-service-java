@@ -12,6 +12,7 @@ import com.arcadiaeditions.notifications.consumer.core.domain.*;
 import com.arcadiaeditions.notifications.consumer.core.inbound.*;
 import com.arcadiaeditions.notifications.consumer.core.inbound.dtos.*;
 import com.arcadiaeditions.notifications.consumer.core.outbound.jpa.*;
+import com.arcadiaeditions.notifications.consumer.events.avro.NotificationDeliveryFailed;
 import com.arcadiaeditions.notifications.consumer.events.avro.OrderCancelledNotificationSent;
 import com.arcadiaeditions.notifications.consumer.events.avro.OrderConfirmationSent;
 import com.arcadiaeditions.notifications.consumer.events.avro.StockUnavailableNotificationSent;
@@ -328,6 +329,108 @@ class NotificationsConsumerServiceTest {
                 producer.getOnOrderCancelledNotificationSentCapturedMessages().size());
         assertEquals(
                 0, producer.getOnNotificationDeliveryFailedCapturedMessages().size());
+    }
+
+    private void assertFailedOnly(
+            Notification result, NotificationType type, String recipient, java.util.List<String> skus) {
+        var now = Instant.parse("2026-10-14T10:00:00Z");
+        assertEquals(NotificationStatus.FAILED, result.getStatus());
+        assertEquals(now, result.getFailedAt());
+        assertEquals("mailbox_unavailable", result.getFailureReason());
+        assertNull(result.getSentAt());
+        var saved = notificationRepository
+                .findByOrderIdAndType(result.getOrderId(), type)
+                .orElseThrow();
+        assertEquals(NotificationStatus.FAILED, saved.getStatus());
+        assertEquals("mailbox_unavailable", saved.getFailureReason());
+        assertEquals(1, context.getNotificationDeliveryStub().requests().size());
+
+        var producer = context.getEventsProducerInMemoryContext().notificationsConsumerEventsProducer();
+        assertEquals(
+                1, producer.getOnNotificationDeliveryFailedCapturedMessages().size());
+        assertEquals(0, producer.getOnOrderConfirmationSentCapturedMessages().size());
+        assertEquals(
+                0,
+                producer.getOnStockUnavailableNotificationSentCapturedMessages().size());
+        assertEquals(
+                0,
+                producer.getOnOrderCancelledNotificationSentCapturedMessages().size());
+        var event = (NotificationDeliveryFailed) producer.getOnNotificationDeliveryFailedCapturedMessages()
+                .get(0)
+                .getPayload();
+        assertEquals(result.getNotificationId(), event.getNotificationId());
+        assertEquals(result.getOrderId(), event.getOrderId());
+        assertEquals(result.getCustomerId(), event.getCustomerId());
+        assertEquals(type.name(), String.valueOf(event.getType()));
+        assertEquals("EMAIL", String.valueOf(event.getChannel()));
+        assertEquals(recipient, event.getRecipient());
+        assertEquals("mailbox_unavailable", event.getReason());
+        assertEquals(now.toString(), String.valueOf(event.getFailedAt()));
+        assertEquals(skus, event.getSkus().stream().map(Object::toString).toList());
+    }
+
+    /** C-34 first delivery failed. */
+    @Test
+    void sendOrderConfirmationFailedTest() {
+        context.getNotificationDeliveryStub().failWith("mailbox_unavailable");
+        var input = new SendOrderConfirmationInput()
+                .setOrderId("ORD-034")
+                .setCustomerId("CUST-034")
+                .setCustomerEmail("customer034@fail.invalid");
+
+        var result = notificationsConsumerService.sendOrderConfirmation(input);
+
+        assertFailedOnly(result, NotificationType.ORDER_CONFIRMATION, "customer034@fail.invalid", java.util.List.of());
+    }
+
+    /** C-35 first delivery failed. */
+    @Test
+    void sendStockUnavailableNotificationFailedTest() {
+        context.getNotificationDeliveryStub().failWith("mailbox_unavailable");
+        var input = stockInput("035", "SKU-004").setCustomerEmail("customer035@fail.invalid");
+
+        var result = notificationsConsumerService.sendStockUnavailableNotification(input);
+
+        assertFailedOnly(
+                result, NotificationType.STOCK_UNAVAILABLE, "customer035@fail.invalid", java.util.List.of("SKU-004"));
+    }
+
+    /** C-36 first delivery failed. */
+    @Test
+    void sendOrderCancelledNotificationFailedTest() {
+        context.getNotificationDeliveryStub().failWith("mailbox_unavailable");
+        var input = cancelledInput("036", "PAYMENT_DECLINED").setCustomerEmail("customer036@fail.invalid");
+
+        var result = notificationsConsumerService.sendOrderCancelledNotification(input);
+
+        assertFailedOnly(result, NotificationType.ORDER_CANCELLED, "customer036@fail.invalid", java.util.List.of());
+    }
+
+    /** C-32, C-31, C-08: redelivery on a FAILED row, no delivery, no event. */
+    @Test
+    void redeliveryOnFailedRowsIsNoOp() {
+        var confirmation = notificationsConsumerService.sendOrderConfirmation(new SendOrderConfirmationInput()
+                .setOrderId("ORD-032")
+                .setCustomerId("CUST-032")
+                .setCustomerEmail("customer032@example.com"));
+        var stock = notificationsConsumerService.sendStockUnavailableNotification(stockInput("031", "SKU-004"));
+        var cancelled = notificationsConsumerService.sendOrderCancelledNotification(
+                cancelledInput("008", "PAYMENT_RETRY_EXHAUSTED"));
+
+        for (var n : java.util.List.of(confirmation, stock, cancelled)) {
+            assertEquals(NotificationStatus.FAILED, n.getStatus());
+        }
+        assertEquals(0, context.getNotificationDeliveryStub().requests().size());
+        var producer = context.getEventsProducerInMemoryContext().notificationsConsumerEventsProducer();
+        assertEquals(
+                0, producer.getOnNotificationDeliveryFailedCapturedMessages().size());
+        assertEquals(0, producer.getOnOrderConfirmationSentCapturedMessages().size());
+        assertEquals(
+                0,
+                producer.getOnStockUnavailableNotificationSentCapturedMessages().size());
+        assertEquals(
+                0,
+                producer.getOnOrderCancelledNotificationSentCapturedMessages().size());
     }
 
     /** Spring builds the service on the test profile; that context must supply the same fixed Clock. */

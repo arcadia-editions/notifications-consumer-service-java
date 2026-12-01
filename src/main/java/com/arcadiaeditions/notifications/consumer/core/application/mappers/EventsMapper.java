@@ -14,6 +14,7 @@ public interface EventsMapper {
     com.arcadiaeditions.notifications.consumer.events.avro.NotificationChannel asNotificationChannel(
             NotificationChannel notificationChannel);
 
+    @Mapping(target = "reason", source = "failureReason")
     com.arcadiaeditions.notifications.consumer.events.avro.NotificationDeliveryFailed asNotificationDeliveryFailed(
             Notification notification);
 
