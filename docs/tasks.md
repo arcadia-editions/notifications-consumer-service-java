@@ -164,7 +164,7 @@ path: ... > sendOrderConfirmation | sendStockUnavailableNotification | sendOrder
       > NotificationDeliveryFailed > end notificationFailed
 review: [ ]
 
-- [ ] T-20 bounded AFK Failed branch of the three commands: the T-09 port answers failed, so FAILED + failedAt + failureReason, persist, emit only NotificationDeliveryFailed with type, skus, channel, recipient and reason = failureReason (EventsMapper leaves reason unmapped today); redelivery on FAILED is a no-op
+- [/] T-20 bounded AFK Failed branch of the three commands: the T-09 port answers failed, so FAILED + failedAt + failureReason, persist, emit only NotificationDeliveryFailed with type, skus, channel, recipient and reason = failureReason (EventsMapper leaves reason unmapped today); redelivery on FAILED is a no-op
       model: ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:207-213, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:228-234, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:328-339, ../notifications-consumer-api/domain-model.zdl:116-129, ../notifications-consumer-api/domain-model.zdl:163-175
       test data: data.sql (first delivery failed: C-34 confirmation, C-35 stock unavailable, C-36 cancellation; redelivery on FAILED: C-32, C-31, C-08)
       tests: NotificationsConsumerServiceTest#sendOrderConfirmationFailedTest, NotificationsConsumerServiceTest#sendStockUnavailableNotificationFailedTest, NotificationsConsumerServiceTest#sendOrderCancelledNotificationFailedTest
