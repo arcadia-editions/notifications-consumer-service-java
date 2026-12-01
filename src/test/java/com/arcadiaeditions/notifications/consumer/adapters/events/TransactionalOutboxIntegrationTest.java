@@ -24,10 +24,10 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Transactional outbox (ADR 0003, ZDL 118-120, 131-139): sendOrderConfirmation for C-12 (ORD-012) in a transaction
- * that rolls back leaves no Notification, no event_publication row and nothing on the topic; after commit
- * OrderConfirmationSent arrives on Kafka and its publication is completed. Not @Transactional at class level: the
- * binder threads must see the commits.
+ * Transactional outbox (ADR 0003, ZDL 118-120, 131-139): sendOrderConfirmation on a fresh orderId (C-12 customer
+ * data) in a transaction that rolls back leaves no Notification, no event_publication row and nothing on the topic;
+ * after commit of another fresh orderId, OrderConfirmationSent arrives on Kafka and its publication is completed.
+ * Not @Transactional at class level: the binder threads must see the commits.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
 @ActiveProfiles("test")
