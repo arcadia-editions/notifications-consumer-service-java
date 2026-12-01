@@ -114,7 +114,7 @@ review: [ ] (round 1 FIX: .zenwave/handoff/place-order-flow/reports/review-S1.md
 ## S2 stockGone
 path: StartOrderCheckout > startOrderCheckout > reserveStock[StockUnavailableResult] > StockUnavailable
       > sendStockUnavailableNotification[sent] > StockUnavailableNotificationSent > end stockGone
-review: [ ]
+review: [x] grok grok-4.7 PASS 2026-12-01 (.zenwave/handoff/place-order-flow/reports/review-S2.md; full suite 38/38)
 
 - [x] T-14 bounded AFK sendStockUnavailableNotification sent: as T-11 with type STOCK_UNAVAILABLE and skus = the unavailableItems skus; emit only StockUnavailableNotificationSent with the skus
       done: claude-sonnet sonnet

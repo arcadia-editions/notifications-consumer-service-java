@@ -24,3 +24,4 @@
 2026-12-01T15:04:03Z T-18 merged (claude-sonnet, RED seen, verified green; clone kept until worker's background job ends). T-25 -> claude-sonnet (before T-19: flow tests share the isolation issue)
 2026-12-01T15:19:59Z T-25 report: not reproducible alone; likely cause = concurrent integration runs on one stack (review-S1 full suite overlapped T-16 flow test; T-25 runs overlapped review-S2). Fix: seeded rows + fresh orderIds (NotificationSeed). Orchestrator rule added to routing: one integration run on the stack at a time. T-25 verification waits for review-S2 to end; review-S2 result may be polluted by T-25 runs.
 2026-12-01T15:20:31Z T-20 -> claude-sonnet (unit tests only, while review-S2 holds the stack)
+2026-12-01T15:22:03Z review-S2 PASS (grok, full suite 38/38; overlapped T-25 runs but did not hit the wipe). Orchestrator now verifying T-25 (integration set, alone on stack).
