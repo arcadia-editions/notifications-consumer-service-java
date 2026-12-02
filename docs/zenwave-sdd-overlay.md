@@ -89,11 +89,10 @@ mkdir -p target && mvn -q -DskipTests clean compile 2>&1 | tee target/compile.lo
 # focused tests of a task (the implementer runs only these)
 mvn -q test -Dtest='<TestClass>'
 # full suite with integration tests and containers (once per slice review)
-# about 4 minutes (233 s, 2026-11-26, with the outbox); needs Docker (Testcontainers starts the docker-compose PostgreSQL / Kafka / Schema Registry).
+# about 15 minutes (919 s, 2026-12-01, 53 tests with the four flow tests); needs Docker (Testcontainers starts the docker-compose PostgreSQL / Kafka / Schema Registry on the ADR 0004 test ports, or reuses them if up).
 # Surefire failures stop the build before the integration tests: add -Dmaven.test.failure.ignore=true to see both.
 # NotificationRepositoryIntegrationTest runs once, with Failsafe.
-# known failing at the baseline (2026-11-25, unchanged 2026-11-26), each fixed by a board task (docs/tasks.md tests:):
-#   NotificationRepositoryIntegrationTest.updateTest: asserts Instant.now() -> T-01
+# known failing: none (2026-12-01; NotificationRepositoryIntegrationTest.updateTest fixed by T-01).
 mvn -q verify
 # lint the models
 bash .zenwave/bin/lint-zdl.sh --strict ../notifications-consumer-api/domain-model.zdl

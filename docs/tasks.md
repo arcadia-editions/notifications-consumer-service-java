@@ -18,18 +18,22 @@ service-all 0.2.0 (consumed Avro); ZFL at arcadia-editions-architecture tag base
 No REST operations (openapi.yml 0.2.0 paths: {}): no controller, no API tests. No open proposals.
 Transactional outbox (ADR 0003) in place since 2026-11-26: events reach Kafka after commit; always pass the XHeaders object
 to the generated producer (ADR 0003). Gate review notes: docs/gate/place-order-flow-*.md.
+Decided 2026-12-01 by the person: no unique key on notification (order_id, type) for the demo; the risk of two concurrent
+first deliveries (review S0/S1 NOTE) is accepted. Integration test runs: one at a time on the test stack (routing.md).
 Baseline failures confirmed by mvn verify 2026-11-25: only NotificationRepositoryIntegrationTest#updateTest (T-01).
 -->
 
 ## S0 Baseline
-review: [ ]
+review: [x] claude-sonnet PASS 2026-12-01 (.zenwave/handoff/place-order-flow/reports/review-S0.md; full suite 26/26 green)
 
-- [ ] T-01 mechanical AFK Generated tests that should pass do: updateTest without Instant.now() (fails at the baseline, mvn verify 2026-11-25)
+- [x] T-01 mechanical AFK Generated tests that should pass do: updateTest without Instant.now() (fails at the baseline, mvn verify 2026-11-25)
+      done: grok grok-4.7
       test data: data/jpa/Notification/1.json, data.sql (C-01, id 1)
       tests: NotificationRepositoryIntegrationTest#updateTest
 - [x] T-02 bounded HITL ArchitectureTest fails (run 2026-11-25): core.application uses the generated producer in asyncapi.provider and the Avro types in events.avro (EventsMapper), both outside the hexagon as zenwave-scripts.zw sets it. Decide: allow the dependency in the rule, or put an outbound port in core.outbound; record it as an ADR. Decided 2026-11-25 by the person: allow it in the rule (EventProducerSDK layer), docs/adr/0001-core-application-uses-generated-event-producers.md
       tests: ArchitectureTest
-- [ ] T-03 mechanical AFK Inject a java.time.Clock (system clock in main, fixed 2026-10-14T10:00:00Z in tests) for createdAt, sentAt, failedAt
+- [x] T-03 mechanical AFK Inject a java.time.Clock (system clock in main, fixed 2026-10-14T10:00:00Z in tests) for createdAt, sentAt, failedAt
+      done: grok grok-4.7
       test data: data.sql header (fixed test "now" 2026-10-14T10:00:00Z)
       tests: NotificationsConsumerServiceTest
       blocked by: T-01
@@ -43,64 +47,94 @@ review: [ ]
 - [x] T-07 bounded HITL Decide the subject and body of each notification type and the failureReason codes; the models give only the PAYMENT_VOID_FAILED rule (the message must say the hold may still show). Fixtures assume A-05, A-07. Decided 2026-11-26 for the demo: the fixture texts (A-05) and the single code mailbox_unavailable, table in docs/adr/0002-notification-rules-and-stand-in-sender.md
       model: ../notifications-consumer-api/domain-model.zdl:64-70, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:322-327
       test data: data.sql (C-01, C-10, C-13, C-08)
-- [ ] T-08 mechanical AFK NotificationRepository finder for the correlation key of T-05 (JPA and in-memory twin)
+- [x] T-08 mechanical AFK NotificationRepository finder for the correlation key of T-05 (JPA and in-memory twin)
+      done: grok grok-4.7
       model: ../notifications-consumer-api/domain-model.zdl:56-71
       test data: data.sql (C-01, C-13)
       tests: NotificationRepositoryIntegrationTest
       blocked by: T-01, T-05
-- [ ] T-09 advanced AFK Outbound port for delivering a notification (core.outbound) answering sent or failed with a reason, and a deterministic in-memory stub for tests (sent by default, failed when a test says so); the real provider is T-22
+- [x] T-09 advanced AFK Outbound port for delivering a notification (core.outbound) answering sent or failed with a reason, and a deterministic in-memory stub for tests (sent by default, failed when a test says so); the real provider is T-22
+      done: claude-sonnet sonnet
       model: ../notifications-consumer-api/domain-model.zdl:116-129, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:207-213
       test data: stub-driven (no row): the stub decides SENT or FAILED
       tests: NotificationDeliveryStubTest
       blocked by: T-01
-- [ ] T-10 mechanical AFK Spring Cloud Stream bindings in application.yml for the consumed payment-captured-event-v1, stock-unavailable-event-v1, order-cancelled-event-v1 and the produced order-confirmation-sent, stock-unavailable-notification-sent, order-cancelled-notification-sent, notification-delivery-failed channels, replacing the archetype's on-customer-event
+- [x] T-10 mechanical AFK Spring Cloud Stream bindings in application.yml for the consumed payment-captured-event-v1, stock-unavailable-event-v1, order-cancelled-event-v1 and the produced order-confirmation-sent, stock-unavailable-notification-sent, order-cancelled-notification-sent, notification-delivery-failed channels, replacing the archetype's on-customer-event
+      done: grok grok-4.7
       model: ../notifications-consumer-api/domain-model.zdl:118, ../notifications-consumer-api/domain-model.zdl:122, ../notifications-consumer-api/domain-model.zdl:126, ../notifications-consumer-api/domain-model.zdl:131, ../notifications-consumer-api/domain-model.zdl:141, ../notifications-consumer-api/domain-model.zdl:152, ../notifications-consumer-api/domain-model.zdl:164
       test data: data.sql (C-12 for a consumed event)
       tests: KafkaBindingsIntegrationTest
       blocked by: T-01
+      note: any SCHEMA_REGISTRY_URL fallback in main config stays http://localhost:8081; test config uses 8581 (ADR 0004, T-24)
+- [x] T-24 mechanical AFK Test Docker host ports per docs/adr/0004-docker-host-ports-offset-by-http-port.md (X = 5, server.port 8105): docker-compose.yml host ports as ${POSTGRES_PORT:-5432}, ${KAFKA_PORT:-9092} (also in Kafka's advertised EXTERNAL_PUBLIC listener), ${KAFKA_PORT_2:-19092}, ${SCHEMA_REGISTRY_PORT:-8081}, ${ZOOKEEPER_PORT:-2181}; DockerComposeInitializer sets 5932/9592/19592/8581/2681 with withEnv, exposes schema-registry (Wait.forHttp("/subjects")), skips Testcontainers only when its own test ports listen, exports DATASOURCE_URL, KAFKA_BOOTSTRAP_SERVERS, SCHEMA_REGISTRY_URL with the test ports; application-test.yml uses the test ports (SCHEMA_REGISTRY_URL: http://localhost:8581 added); application-default.yml and container-internal ports unchanged. Reference: ../fulfillment-shipping-service-java commit 4bea2df (X = 4)
+      done: grok grok-4.7
+      test data: none (infrastructure)
+      tests: NotificationRepositoryIntegrationTest (Failsafe, runs on the test ports; updateTest still fails until T-01)
 
 ## S1 completed (tracer bullet)
 path: ... > FulfillmentScheduled > capturePayment[PaymentCaptured] > sendOrderConfirmation[sent]
       > OrderConfirmationSent > end completed
-review: [ ]
+review: [x] grok grok-4.7 PASS round 2 2026-12-01 (.zenwave/handoff/place-order-flow/reports/review-S1-r2.md; full suite 47/47; round 1 FIX: review-S1.md, fixed by T-25, T-26)
 
-- [ ] T-11 bounded AFK sendOrderConfirmation sent: redelivery (T-05 key) already SENT or FAILED returns it, no event; else new ORDER_CONFIRMATION Notification (notificationId = a UUIDv7 generated by the service, T-04, channel T-06, recipient = customerEmail, subject/body T-07, createdAt from the Clock), deliver through the T-09 port, SENT + sentAt, persist, emit only OrderConfirmationSent
+- [x] T-11 bounded AFK sendOrderConfirmation sent: redelivery (T-05 key) already SENT or FAILED returns it, no event; else new ORDER_CONFIRMATION Notification (notificationId = a UUIDv7 generated by the service, T-04, channel T-06, recipient = customerEmail, subject/body T-07, createdAt from the Clock), deliver through the T-09 port, SENT + sentAt, persist, emit only OrderConfirmationSent
+      done: claude-sonnet sonnet (fix round 1: C-12 recipient, clock() accessor dropped per review S0)
       model: ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:202-213, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:67-68, ../notifications-consumer-api/domain-model.zdl:54-71, ../notifications-consumer-api/domain-model.zdl:91-95, ../notifications-consumer-api/domain-model.zdl:118-120, ../notifications-consumer-api/domain-model.zdl:131-139
       test data: data.sql (C-12 first delivery, C-01 redelivery)
       tests: NotificationsConsumerServiceTest#sendOrderConfirmationTest
       blocked by: T-01, T-03, T-04, T-05, T-06, T-07, T-08, T-09
-- [ ] T-12 mechanical AFK PaymentCapturedConsumerService: map PaymentCaptured orderId, customerId, customerEmail to SendOrderConfirmationInput and call sendOrderConfirmation (replaces the UnsupportedOperationException stub)
+- [x] T-12 mechanical AFK PaymentCapturedConsumerService: map PaymentCaptured orderId, customerId, customerEmail to SendOrderConfirmationInput and call sendOrderConfirmation (replaces the UnsupportedOperationException stub)
+      done: grok grok-4.7
       model: ../notifications-consumer-api/domain-model.zdl:91-95, ../notifications-consumer-api/domain-model.zdl:118, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:207
       test data: data.sql (C-12)
       tests: PaymentCapturedConsumerServiceTest
       blocked by: T-11
-- [ ] T-13 bounded AFK Flow test completed (notifications side): a PaymentCaptured message for C-12 publishes OrderConfirmationSent on notifications-consumer.order-confirmation-sent.event.avro.v1; the same message for C-01 publishes nothing
+- [x] T-13 bounded AFK Flow test completed (notifications side): a PaymentCaptured message for C-12 publishes OrderConfirmationSent on notifications-consumer.order-confirmation-sent.event.avro.v1; the same message for C-01 publishes nothing
+      done: claude-sonnet sonnet
       model: ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:207-213, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:340-345
       test data: data.sql (C-01, C-12)
       tests: PlaceOrderFlowCompletedIntegrationTest
       blocked by: T-10, T-12
-- [ ] T-23 bounded AFK Outbox test (ADR 0003): sendOrderConfirmation for C-12 inside a transaction that rolls back leaves no event_publication row and nothing on notifications-consumer.order-confirmation-sent.event.avro.v1; after commit the event arrives (await) and its publication is completed
+- [x] T-23 bounded AFK Outbox test (ADR 0003): sendOrderConfirmation for C-12 inside a transaction that rolls back leaves no event_publication row and nothing on notifications-consumer.order-confirmation-sent.event.avro.v1; after commit the event arrives (await) and its publication is completed
+      done: claude-sonnet sonnet
       model: ../notifications-consumer-api/domain-model.zdl:118-120, ../notifications-consumer-api/domain-model.zdl:131-139
       test data: data.sql (C-12)
       tests: TransactionalOutboxIntegrationTest
       blocked by: T-10, T-11
 
+- [x] T-25 bounded AFK Integration tests share one PostgreSQL across Spring test contexts: a new context (ddl-auto create, data.sql) wipes rows a cached context relies on, and in the full suite PlaceOrderFlowCompletedIntegrationTest#paymentCapturedForC01RedeliveryPublishesNothing found no C-01 row and published OrderConfirmationSent. Make the flow and outbox tests independent of context order (find the root cause first: schema re-creation, data.sql reload, listener timing), so the full Failsafe run is green; apply the same to PlaceOrderFlowStockGoneIntegrationTest (C-13 redelivery). Production code unchanged unless the cause is there
+      done: claude-sonnet sonnet (cause: concurrent integration runs on one stack; tests now seed their own rows, NotificationSeed; orchestrator rule in routing.md)
+      fixes: .zenwave/handoff/place-order-flow/reports/review-S1.md (FIX FIRST T-13)
+      model: ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:67-68, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:207-213
+      test data: data.sql (C-01, C-12, C-13, C-14)
+      tests: all *IntegrationTest with Failsafe, twice in a row
+      blocked by: T-13, T-16, T-23
+- [x] T-26 mechanical AFK TransactionalOutboxIntegrationTest rollback leg uses ORD-012, which PlaceOrderFlowCompletedIntegrationTest commits in the same database: use a fresh orderId as the commit leg does; update the stale KafkaBindingsIntegrationTest comment (adapters no longer throw)
+      done: grok grok-4.7
+      note: the rollback leg already uses a fresh orderId since T-25; only the KafkaBindingsIntegrationTest comment is left
+      fixes: .zenwave/handoff/place-order-flow/reports/review-S1.md (SHOULD FIX T-23, NOTE KafkaBindingsIntegrationTest:27-28)
+      test data: data.sql (C-12)
+      tests: TransactionalOutboxIntegrationTest, KafkaBindingsIntegrationTest
+      blocked by: T-25
+
 ## S2 stockGone
 path: StartOrderCheckout > startOrderCheckout > reserveStock[StockUnavailableResult] > StockUnavailable
       > sendStockUnavailableNotification[sent] > StockUnavailableNotificationSent > end stockGone
-review: [ ]
+review: [x] grok grok-4.7 PASS 2026-12-01 (.zenwave/handoff/place-order-flow/reports/review-S2.md; full suite 38/38)
 
-- [ ] T-14 bounded AFK sendStockUnavailableNotification sent: as T-11 with type STOCK_UNAVAILABLE and skus = the unavailableItems skus; emit only StockUnavailableNotificationSent with the skus
+- [x] T-14 bounded AFK sendStockUnavailableNotification sent: as T-11 with type STOCK_UNAVAILABLE and skus = the unavailableItems skus; emit only StockUnavailableNotificationSent with the skus
+      done: claude-sonnet sonnet
       model: ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:223-234, ../notifications-consumer-api/domain-model.zdl:97-106, ../notifications-consumer-api/domain-model.zdl:122-124, ../notifications-consumer-api/domain-model.zdl:141-150
       test data: data.sql (C-14 first delivery, C-13 redelivery, C-30 two SKUs)
       tests: NotificationsConsumerServiceTest#sendStockUnavailableNotificationTest
       blocked by: T-11
-- [ ] T-15 mechanical AFK StockUnavailableConsumerService: map StockUnavailable orderId, customerId, customerEmail and unavailableItems (sku, requestedQuantity, availableQuantity) to SendStockUnavailableNotificationInput and call sendStockUnavailableNotification
+- [x] T-15 mechanical AFK StockUnavailableConsumerService: map StockUnavailable orderId, customerId, customerEmail and unavailableItems (sku, requestedQuantity, availableQuantity) to SendStockUnavailableNotificationInput and call sendStockUnavailableNotification
+      done: claude-sonnet sonnet (grok busy)
       model: ../notifications-consumer-api/domain-model.zdl:97-106, ../notifications-consumer-api/domain-model.zdl:122, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:228
       test data: data.sql (C-14, C-30)
       tests: StockUnavailableConsumerServiceTest
       blocked by: T-14
-- [ ] T-16 bounded AFK Flow test stockGone (notifications side): a StockUnavailable message for C-14 publishes StockUnavailableNotificationSent with [SKU-005]; the same message for C-13 publishes nothing
+- [x] T-16 bounded AFK Flow test stockGone (notifications side): a StockUnavailable message for C-14 publishes StockUnavailableNotificationSent with [SKU-005]; the same message for C-13 publishes nothing
+      done: claude-sonnet sonnet
       model: ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:228-234, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:340-345
       test data: data.sql (C-13, C-14, C-30)
       tests: PlaceOrderFlowStockGoneIntegrationTest
@@ -110,19 +144,22 @@ review: [ ]
 path: ... > StockReleased > cancelOrder > OrderCancelled > sendOrderCancelledNotification[sent]
       > OrderCancelledNotificationSent > end orderCancelled (reasons RESERVATION_EXPIRED, PAYMENT_DECLINED,
       PAYMENT_RETRY_EXHAUSTED, PAYMENT_VOIDED, PAYMENT_VOID_FAILED)
-review: [ ]
+review: [x] grok grok-4.7 PASS 2026-12-01 (.zenwave/handoff/place-order-flow/reports/review-S3S4.md; full suite 53/53, one run for S3 and S4)
 
-- [ ] T-17 bounded AFK sendOrderCancelledNotification sent: as T-11 with type ORDER_CANCELLED; the body states the reason, and for PAYMENT_VOID_FAILED says the hold may still show; emit only OrderCancelledNotificationSent with reason = input.reason (EventsMapper leaves reason unmapped today)
+- [x] T-17 bounded AFK sendOrderCancelledNotification sent: as T-11 with type ORDER_CANCELLED; the body states the reason, and for PAYMENT_VOID_FAILED says the hold may still show; emit only OrderCancelledNotificationSent with reason = input.reason (EventsMapper leaves reason unmapped today)
+      done: claude-sonnet sonnet
       model: ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:322-334, ../notifications-consumer-api/domain-model.zdl:108-113, ../notifications-consumer-api/domain-model.zdl:126-128, ../notifications-consumer-api/domain-model.zdl:152-161
       test data: data.sql (C-03 first delivery, also with each other reason; C-06 redelivery; C-33 void refused first delivery, C-10 its expected text)
       tests: NotificationsConsumerServiceTest#sendOrderCancelledNotificationTest
       blocked by: T-11
-- [ ] T-18 mechanical AFK OrderCancelledConsumerService: map OrderCancelled orderId, customerId, customerEmail, reason to SendOrderCancelledNotificationInput and call sendOrderCancelledNotification
+- [x] T-18 mechanical AFK OrderCancelledConsumerService: map OrderCancelled orderId, customerId, customerEmail, reason to SendOrderCancelledNotificationInput and call sendOrderCancelledNotification
+      done: claude-sonnet sonnet (grok busy)
       model: ../notifications-consumer-api/domain-model.zdl:108-113, ../notifications-consumer-api/domain-model.zdl:126, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:328
       test data: data.sql (C-03)
       tests: OrderCancelledConsumerServiceTest
       blocked by: T-17
-- [ ] T-19 bounded AFK Flow test orderCancelled (notifications side): an OrderCancelled message for C-03 (PAYMENT_DECLINED) and one for C-33 (PAYMENT_VOID_FAILED, the stored body mentions the hold) publish OrderCancelledNotificationSent with that reason; redelivery for C-06 publishes nothing (the other reasons are covered by T-17)
+- [x] T-19 bounded AFK Flow test orderCancelled (notifications side): an OrderCancelled message for C-03 (PAYMENT_DECLINED) and one for C-33 (PAYMENT_VOID_FAILED, the stored body mentions the hold) publish OrderCancelledNotificationSent with that reason; redelivery for C-06 publishes nothing (the other reasons are covered by T-17)
+      done: claude-sonnet sonnet
       model: ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:322-334, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:340-345
       test data: data.sql (C-03, C-06, C-33)
       tests: PlaceOrderFlowCancelledIntegrationTest
@@ -131,23 +168,26 @@ review: [ ]
 ## S4 notificationFailed
 path: ... > sendOrderConfirmation | sendStockUnavailableNotification | sendOrderCancelledNotification[failed]
       > NotificationDeliveryFailed > end notificationFailed
-review: [ ]
+review: [x] grok grok-4.7 PASS 2026-12-01 (.zenwave/handoff/place-order-flow/reports/review-S3S4.md; full suite 53/53)
 
-- [ ] T-20 bounded AFK Failed branch of the three commands: the T-09 port answers failed, so FAILED + failedAt + failureReason, persist, emit only NotificationDeliveryFailed with type, skus, channel, recipient and reason = failureReason (EventsMapper leaves reason unmapped today); redelivery on FAILED is a no-op
+- [x] T-20 bounded AFK Failed branch of the three commands: the T-09 port answers failed, so FAILED + failedAt + failureReason, persist, emit only NotificationDeliveryFailed with type, skus, channel, recipient and reason = failureReason (EventsMapper leaves reason unmapped today); redelivery on FAILED is a no-op
+      done: claude-sonnet sonnet (fix round 1: stub reset in reloadTestData)
       model: ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:207-213, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:228-234, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:328-339, ../notifications-consumer-api/domain-model.zdl:116-129, ../notifications-consumer-api/domain-model.zdl:163-175
       test data: data.sql (first delivery failed: C-34 confirmation, C-35 stock unavailable, C-36 cancellation; redelivery on FAILED: C-32, C-31, C-08)
       tests: NotificationsConsumerServiceTest#sendOrderConfirmationFailedTest, NotificationsConsumerServiceTest#sendStockUnavailableNotificationFailedTest, NotificationsConsumerServiceTest#sendOrderCancelledNotificationFailedTest
       blocked by: T-11, T-14, T-17
-- [ ] T-21 bounded AFK Flow test notificationFailed (notifications side): with the stub failing, each consumed event publishes NotificationDeliveryFailed with its type (ORDER_CONFIRMATION, STOCK_UNAVAILABLE, ORDER_CANCELLED) and nothing on the sent topics
+- [x] T-21 bounded AFK Flow test notificationFailed (notifications side): with the stub failing, each consumed event publishes NotificationDeliveryFailed with its type (ORDER_CONFIRMATION, STOCK_UNAVAILABLE, ORDER_CANCELLED) and nothing on the sent topics
+      done: claude-sonnet sonnet
       model: ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:336-345, ../notifications-consumer-api/domain-model.zdl:163-175
       test data: data.sql (C-34, C-35, C-36)
       tests: PlaceOrderFlowNotificationFailedIntegrationTest
       blocked by: T-13, T-16, T-19, T-20
 
 ## S5 delivery provider (outside the flow tests)
-review: [ ]
+review: [x] claude-sonnet sonnet PASS 2026-12-01 (.zenwave/handoff/place-order-flow/reports/review-S5.md; full suite 51/51)
 
-- [ ] T-22 mechanical AFK Stand-in e-mail adapter behind the T-09 port (decided 2026-11-26 for the demo, no real provider, docs/adr/0002-notification-rules-and-stand-in-sender.md): logs the message and answers sent; a recipient ending in @fail.invalid answers failed with mailbox_unavailable; the flow tests keep the stub
+- [x] T-22 mechanical AFK Stand-in e-mail adapter behind the T-09 port (decided 2026-11-26 for the demo, no real provider, docs/adr/0002-notification-rules-and-stand-in-sender.md): logs the message and answers sent; a recipient ending in @fail.invalid answers failed with mailbox_unavailable; the flow tests keep the stub
+      done: grok grok-4.7
       model: ../notifications-consumer-api/domain-model.zdl:62, ../notifications-consumer-api/domain-model.zdl:79-83
       test data: data.sql (C-34 recipient customer034@fail.invalid fails, C-12 recipient customer012@example.com sent; A-11)
       tests: StandInNotificationSenderTest

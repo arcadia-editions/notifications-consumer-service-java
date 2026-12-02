@@ -7,12 +7,14 @@ import org.springframework.stereotype.Component;
 
 /**
  * Inbound adapter: payment-captured-event-v1 -> NotificationsConsumerService.sendOrderConfirmation.
- * Stub so the Spring context boots; the generator does not emit adapters for AsyncAPIGenerator interfaces.
+ * The generator does not emit adapters for AsyncAPIGenerator interfaces.
  */
 @Component
 public class PaymentCapturedConsumerService implements IPaymentCapturedEventV1ConsumerService {
 
     private final NotificationsConsumerService notificationsConsumerService;
+
+    private final PaymentCapturedConsumerMapper mapper = PaymentCapturedConsumerMapper.INSTANCE;
 
     public PaymentCapturedConsumerService(NotificationsConsumerService notificationsConsumerService) {
         this.notificationsConsumerService = notificationsConsumerService;
@@ -20,8 +22,6 @@ public class PaymentCapturedConsumerService implements IPaymentCapturedEventV1Co
 
     @Override
     public void onPaymentCapturedEventV1(PaymentCaptured payload, PaymentCapturedHeaders headers) {
-        // TODO CUSTOM_REQUIRED: map payload to SendOrderConfirmationInput and call
-        // notificationsConsumerService.sendOrderConfirmation
-        throw new UnsupportedOperationException("Not implemented");
+        notificationsConsumerService.sendOrderConfirmation(mapper.asSendOrderConfirmationInput(payload));
     }
 }

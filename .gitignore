@@ -29,4 +29,5 @@ build/
 
 .vscode/
 .zenwave/work/
-.zenwave/handoff/
+.zenwave/handoff/*/logs/
+.zenwave/handoff/*/reports/
