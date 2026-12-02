@@ -37,3 +37,4 @@
 - 2026-12-01 review S5 -> claude-sonnet in .zenwave/work/review-S5 at 1edada4, range bfd05e2..b452e94
 - 2026-12-01 review S5 claude-sonnet PASS (51/51). All slices reviewed. Exit: check mode next.
 - 2026-12-01 exit: check mode (tasks-from-code-and-models) found no gaps (ZDL lint OK, no TODO, no open proposals). Overlay suite duration updated. Board archived to docs/tasks/place-order-flow-baseline-place-order-flow-5.md. Flow done, awaits person's signed merge.
+- 2026-12-02 run check: afk jar started on default profile against the test stack (SERVER_PORT 18105, ddl-auto update): Started in 30 s, three consumers assigned, no errors (logs/run-check.log). Clones removed.
